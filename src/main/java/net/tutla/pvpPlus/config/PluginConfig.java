@@ -47,6 +47,12 @@ public class PluginConfig {
         return plugin.getConfig().getBoolean(setting.key, def);
     }
 
+    /** Reads a boolean setting, falling back to the setting's own default. */
+    public boolean getBoolean(ConfigSetting setting) {
+        boolean def = setting.defaultValue instanceof Boolean b && b;
+        return plugin.getConfig().getBoolean(setting.key, def);
+    }
+
     public void setBoolean(ConfigSetting setting, boolean value) {
         plugin.getConfig().set(setting.key, value);
         plugin.saveConfig();
@@ -65,7 +71,7 @@ public class PluginConfig {
                         l.getX(), l.getY(), l.getZ(), l.getWorld().getName()))
                         .orElse("<not set>");
             }
-            case BOOLEAN -> String.valueOf(getBoolean(setting, false));
+            case BOOLEAN -> String.valueOf(getBoolean(setting));
         };
     }
 }

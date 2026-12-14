@@ -24,16 +24,19 @@ public class FightManager {
     private final JavaPlugin plugin;
     private final ArenaManager arenaManager;
     private final KitManager kitManager;
+    private final SnapshotManager snapshotManager;
 
     // All active fights
     private final Map<UUID, Fight> fights = new HashMap<>(); // fight id -> fight
     // Quick lookup: player UUID -> fight
     private final Map<UUID, Fight> playerFight = new HashMap<>();
 
-    public FightManager(JavaPlugin plugin, ArenaManager arenaManager, KitManager kitManager) {
+    public FightManager(JavaPlugin plugin, ArenaManager arenaManager, KitManager kitManager,
+                        SnapshotManager snapshotManager) {
         this.plugin = plugin;
         this.arenaManager = arenaManager;
         this.kitManager = kitManager;
+        this.snapshotManager = snapshotManager;
     }
 
     // -------------------------------------------------------------------------
@@ -112,12 +115,16 @@ public class FightManager {
     }
 
     private void setupPlayer(Player p, Location spawn, Fight fight) {
+        // Save the player's own items and state before the kit replaces them. This only saves
+        // once per fight (later rounds keep the first save), and is given back when they leave.
+        if (restoreEnabled()) snapshotManager.save(p);
+
         p.teleport(spawn);
         p.setGameMode(GameMode.ADVENTURE);
         p.setHealth(20);
         p.setFoodLevel(20);
-        p.setSaturation(20);p.getInventory().clear();
-        kitManager.applyKit(p, fight.getKit());
+        p.setSaturation(20);
+        kitManager.applyKit(p, fight.getKit()); // clears the inventory first
         p.updateInventory();
     }
 
@@ -226,10 +233,8 @@ public class FightManager {
         Fight fight = playerFight.get(player.getUniqueId()); // don't remove yet
         if (fight == null) return;
 
-        // Immediately restore this player to survival
-        player.setGameMode(GameMode.SURVIVAL);
-        player.getInventory().clear();
-        player.teleport(getExitLocation(fight));
+        // Immediately give this player their own items and state back and send them out
+        returnPlayer(player, getExitLocation(fight));
         removeScoreboard(player);
         playerFight.remove(player.getUniqueId());
 
@@ -295,19 +300,17 @@ public class FightManager {
         for (UUID uuid : fight.getAllParticipants()) {
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {
-                p.setGameMode(GameMode.SURVIVAL);
-                p.teleport(exitLoc);
-                p.getInventory().clear();
+                returnPlayer(p, exitLoc);
                 removeScoreboard(p);
             }
+            // Offline players keep their backup on disk; it is given back when they join.
             playerFight.remove(uuid);
         }
 
         for (UUID uuid : fight.getSpectators()) {
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {
-                p.setGameMode(GameMode.SURVIVAL);
-                p.teleport(exitLoc);
+                returnSpectator(p, exitLoc);
                 removeScoreboard(p);
             }
         }
@@ -326,6 +329,7 @@ public class FightManager {
         if (fight == null) return false;
         if (playerFight.containsKey(spectator.getUniqueId())) return false;
 
+        if (restoreEnabled()) snapshotManager.save(spectator);
         fight.getSpectators().add(spectator.getUniqueId());
         spectator.setGameMode(GameMode.SPECTATOR);
         spectator.teleport(target.getLocation());
@@ -338,8 +342,7 @@ public class FightManager {
     public boolean removeSpectator(Player spectator) {
         for (Fight fight : fights.values()) {
             if (fight.getSpectators().remove(spectator.getUniqueId())) {
-                spectator.setGameMode(GameMode.SURVIVAL);
-                spectator.teleport(getExitLocation(fight));
+                returnSpectator(spectator, getExitLocation(fight));
                 removeScoreboard(spectator);
                 return true;
             }
@@ -350,6 +353,74 @@ public class FightManager {
     public boolean isSpectating(Player player) {
         return fights.values().stream()
                 .anyMatch(f -> f.getSpectators().contains(player.getUniqueId()));
+    }
+
+    // -------------------------------------------------------------------------
+    // Giving players back their own state
+    // -------------------------------------------------------------------------
+
+    private boolean restoreEnabled() {
+        return PvpPlus.getInstance().getPluginConfig().getBoolean(ConfigSetting.RESTORE_INVENTORY);
+    }
+
+    /** Sends a fighter out of the arena with their pre-fight items and state. */
+    private void returnPlayer(Player p, Location exit) {
+        if (snapshotManager.restore(p) == null) {
+            // restore_inventory is off (or nothing was saved): old kit-only behaviour
+            p.setGameMode(GameMode.SURVIVAL);
+            p.getInventory().clear();
+        }
+        p.teleport(exit);
+    }
+
+    /** Sends a spectator out of the arena with their game mode and flight back. */
+    private void returnSpectator(Player p, Location exit) {
+        if (snapshotManager.restore(p) == null) {
+            p.setGameMode(GameMode.SURVIVAL);
+        }
+        p.teleport(exit);
+    }
+
+    /**
+     * Gives a player who joins their pre-fight state back if a backup is still waiting, for
+     * example after the server stopped or crashed in the middle of their fight.
+     */
+    public void restoreOnJoin(Player p) {
+        if (isInFight(p) || !snapshotManager.has(p.getUniqueId())) return;
+        PlayerSnapshot snapshot = snapshotManager.restore(p);
+        if (snapshot == null) return;
+        Location exit = PvpPlus.getInstance().getPluginConfig()
+                .getLocation(ConfigSetting.HUB_LOCATION)
+                .orElse(snapshot.getLocation());
+        if (exit != null) p.teleport(exit);
+        p.sendMessage(TextUtil.parse(
+                "<green>Your items from before your last fight were given back."));
+    }
+
+    /** Called when the plugin is disabled: everyone in a fight or spectating gets their state back. */
+    public void shutdown() {
+        for (Fight fight : new ArrayList<>(fights.values())) {
+            fight.cancelActiveTask();
+            Location exitLoc = getExitLocation(fight);
+            for (UUID uuid : fight.getAllParticipants()) {
+                Player p = Bukkit.getPlayer(uuid);
+                if (p != null) {
+                    returnPlayer(p, exitLoc);
+                    removeScoreboard(p);
+                }
+            }
+            for (UUID uuid : fight.getSpectators()) {
+                Player p = Bukkit.getPlayer(uuid);
+                if (p != null) {
+                    returnSpectator(p, exitLoc);
+                    removeScoreboard(p);
+                }
+            }
+            fight.getArena().restoreSnapshot();
+            fight.getArena().setInUse(false);
+        }
+        fights.clear();
+        playerFight.clear();
     }
 
     // -------------------------------------------------------------------------
