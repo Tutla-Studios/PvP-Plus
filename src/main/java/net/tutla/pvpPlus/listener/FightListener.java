@@ -7,6 +7,7 @@ import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.FightState;
 import net.tutla.pvpPlus.queue.QueueManager;
 import net.tutla.pvpPlus.util.TextUtil;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -19,6 +20,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.inventory.ItemStack;
 
 public class FightListener implements Listener {
 
@@ -42,8 +44,8 @@ public class FightListener implements Listener {
         fightManager.handleDeath(killed, killer);
     }
 
-    // Also catch non-player lethal damage (fall, fire, etc.)
-    @EventHandler(priority = EventPriority.HIGHEST)
+    // Also catch non-player lethal damage (fall, fire, lava, respawn anchors, beds, etc.)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEnvironmentDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player killed)) return;
         if (event instanceof EntityDamageByEntityEvent) return; // handled above
@@ -52,9 +54,26 @@ public class FightListener implements Listener {
 
         double newHealth = killed.getHealth() - event.getFinalDamage();
         if (newHealth <= 0) {
+            // This event fires before the game checks for a totem. If the player holds one, let
+            // the damage through so the totem can pop; if it can't save them (void, /kill),
+            // the game fires PlayerDeathEvent and onDeath above ends the round instead.
+            if (holdsTotem(killed)) return;
             event.setCancelled(true);
             fightManager.handleDeath(killed, null);
         }
+    }
+
+    private static boolean holdsTotem(Player player) {
+        return isTotem(player.getInventory().getItemInMainHand())
+                || isTotem(player.getInventory().getItemInOffHand());
+    }
+
+    @SuppressWarnings("UnstableApiUsage")
+    private static boolean isTotem(ItemStack item) {
+        if (item == null || item.getType().isAir()) return false;
+        // Any item with the death_protection component works like a totem, not only the vanilla one
+        return item.getType() == Material.TOTEM_OF_UNDYING
+                || item.hasData(DataComponentTypes.DEATH_PROTECTION);
     }
 
     // Block movement during countdown
@@ -128,17 +147,28 @@ public class FightListener implements Listener {
         }
     }
 
-    // Handle player disconnecting mid-fight
+    // Handle player disconnecting mid-fight: they forfeit and get their own items back.
+    // (Treating it as a round death left them stuck in the fight and in spectator mode,
+    // with the kit in their inventory, when they rejoined.)
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         Fight fight = fightManager.getFight(player);
-        if (fight != null && fight.getState() == FightState.ACTIVE) {
-            fightManager.handleDeath(player, null); // treat as death
+        if (fight != null) {
+            fightManager.leaveFight(player);
         }
         if (fightManager.isSpectating(player)) {
             fightManager.removeSpectator(player);
         }
         queueManager.checkAndLeave(player);
+    }
+
+    // Give back items saved before a fight that never finished (e.g. the server stopped or crashed)
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        Bukkit.getScheduler().runTask(PvpPlus.getInstance(), () -> {
+            if (player.isOnline()) fightManager.restoreOnJoin(player);
+        });
     }
 }

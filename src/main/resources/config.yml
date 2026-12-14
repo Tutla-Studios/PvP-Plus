@@ -1,6 +1,13 @@
 # PvP Plugin Configuration
 # Use /pvpsettings to view and change settings in-game.
 
+# restore_inventory: save each player's own items, armor, XP, effects and game mode when they
+# enter a fight (or start spectating), and give them back when the fight ends, they forfeit or
+# they disconnect. Backups are kept in plugins/pvp-plus/snapshots/ so a server restart in the
+# middle of a fight doesn't lose them; they are given back when the player next joins.
+# Set to false for kit-only servers where inventories should simply be cleared after a fight.
+restore_inventory: true
+
 # hub_location: players are sent here after a fight ends, they leave, or stop spectating.
 # Set with: /pvpsettings hub_location here
 # Clear with: /pvpsettings hub_location clear

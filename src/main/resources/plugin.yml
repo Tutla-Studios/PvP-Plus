@@ -7,18 +7,35 @@ description: skibidi
 website: https://tutla.net
 
 permissions:
-  permission.node:
-    description: "Tutla Permission Node"
+  pvpplus.admin:
+    description: "Use every PvP+ admin command (/arena, /kit, /pvpsettings)"
     default: op
     children:
-      permission.node.child: true
+      pvpplus.command.arena: true
+      pvpplus.command.kit: true
+      pvpplus.command.pvpsettings: true
+  pvpplus.command.arena:
+    description: "Create, edit, restore and delete arenas"
+    default: op
+  pvpplus.command.kit:
+    description: "Create, save, load and delete kits"
+    default: op
+  pvpplus.command.pvpsettings:
+    description: "View and change PvP+ settings"
+    default: op
+  # Old node from 1.2 and earlier, kept so existing permission setups keep working.
+  permission.node:
+    description: "Deprecated: use pvpplus.admin"
+    default: op
+    children:
+      pvpplus.admin: true
 commands:
+  # Permissions for these are checked by PvP+ itself, so players without access get a clear
+  # "no permission" message instead of Paper's "Unknown or incomplete command".
   arena:
     description: manage arenas
-    permission: permission.node
   kit:
     description: manage kits
-    permission: permission.node
   party:
     description: manage parties
   duel:
@@ -31,4 +48,3 @@ commands:
     description: uhh spectate shi
   pvpsettings:
     description: configure plugin settings
-    permission: permission.node
