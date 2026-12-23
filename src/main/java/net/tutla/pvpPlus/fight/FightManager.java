@@ -4,6 +4,8 @@ import net.tutla.pvpPlus.PvpPlus;
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.config.ConfigSetting;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
+import net.tutla.pvpPlus.ctml.CtmlMenus;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.message.Messages;
@@ -119,6 +121,7 @@ public class FightManager {
         // Save the player's own items and state before the kit replaces them. This only saves
         // once per fight (later rounds keep the first save), and is given back when they leave.
         if (restoreEnabled()) snapshotManager.save(p);
+        if (CtmlFiles.isInstalled()) CtmlMenus.close(p); // an open window would hold them in place
 
         p.teleport(spawn);
         p.setGameMode(GameMode.ADVENTURE);

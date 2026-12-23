@@ -14,23 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Shows the messages from the "messages" section of config.yml.
- *
- *   Messages.send(player, "error.not-found", "type", Messages.get("words.kit"), "name", kitName);
- *
- * After the path come pairs of placeholder name and value. Values are inserted as they are, so
- * tags inside a player's text have no effect. Pass a Component to insert something with styling.
- *
- * Messages in the error, success and info sections get the matching wrapper from messages.formats.
- */
+
 public final class Messages {
     private static final MiniMessage MM = MiniMessage.miniMessage();
     private static final Set<String> FORMATTED_SECTIONS = Set.of("error", "success", "info");
 
     private Messages() {}
 
-    /** Sends a message, or nothing if it was set to "" in the config. */
     public static void send(Audience target, String path, Object... placeholders) {
         if (isDisabled(path)) return;
         target.sendMessage(get(path, placeholders));
@@ -44,7 +34,6 @@ public final class Messages {
         return format(path, MM.deserialize(raw(path), resolver(placeholders)));
     }
 
-    /** One component per line, for item lore. */
     public static List<Component> getLines(String path, Object... placeholders) {
         if (isDisabled(path)) return List.of();
         TagResolver resolver = resolver(placeholders);
@@ -55,7 +44,6 @@ public final class Messages {
         return lines;
     }
 
-    /** The message without any styling. */
     public static String getPlain(String path, Object... placeholders) {
         return PlainTextComponentSerializer.plainText().serialize(get(path, placeholders));
     }
@@ -64,7 +52,6 @@ public final class Messages {
         return String.format("%.1f, %.1f, %.1f", l.getX(), l.getY(), l.getZ());
     }
 
-    /** Returns why MiniMessage can't read the text (e.g. it contains § codes), or null if it can. */
     public static String findProblem(String text) {
         try {
             MM.deserialize(text);

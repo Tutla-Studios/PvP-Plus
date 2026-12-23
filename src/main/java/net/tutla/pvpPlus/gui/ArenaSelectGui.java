@@ -2,6 +2,8 @@ package net.tutla.pvpPlus.gui;
 
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.arena.ArenaManager;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
+import net.tutla.pvpPlus.ctml.CtmlMenus;
 import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -20,6 +22,8 @@ public class ArenaSelectGui {
     private static final int PAGE_SIZE = 45;
 
     public static void open(Player player, ArenaManager arenaManager, int page, Consumer<Arena> onSelect) {
+        if (CtmlFiles.useScreens() && CtmlMenus.openArenaSelect(player, arenaManager, onSelect)) return;
+
         List<Arena> arenas = new ArrayList<>(arenaManager.getAllArenas());
         int totalPages = Math.max(1, (int) Math.ceil(arenas.size() / (double) PAGE_SIZE));
         page = Math.max(0, Math.min(page, totalPages - 1));

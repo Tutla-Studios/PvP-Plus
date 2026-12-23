@@ -5,15 +5,17 @@ api-version: '${mcVersion}'
 authors: [ TutlaMC ]
 description: skibidi
 website: https://tutla.net
+softdepend: [ CraftyTML ]
 
 permissions:
   pvpplus.admin:
-    description: "Use every PvP+ admin command (/arena, /kit, /pvpsettings)"
+    description: "Use every PvP+ admin command (/arena, /kit, /pvpsettings, /pvpholograms)"
     default: op
     children:
       pvpplus.command.arena: true
       pvpplus.command.kit: true
       pvpplus.command.pvpsettings: true
+      pvpplus.command.pvpholograms: true
   pvpplus.command.arena:
     description: "Create, edit, restore and delete arenas"
     default: op
@@ -22,6 +24,9 @@ permissions:
     default: op
   pvpplus.command.pvpsettings:
     description: "View and change PvP+ settings"
+    default: op
+  pvpplus.command.pvpholograms:
+    description: "Create, move and remove queue holograms"
     default: op
   # Old node from 1.2 and earlier, kept so existing permission setups keep working.
   permission.node:
@@ -48,3 +53,5 @@ commands:
     description: uhh spectate shi
   pvpsettings:
     description: configure plugin settings
+  pvpholograms:
+    description: manage queue holograms

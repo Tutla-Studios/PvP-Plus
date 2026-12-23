@@ -1,0 +1,9 @@
+<ctml class="w-full h-full bg-slate-900 text-slate-100 text-shadow p-2 flex flex-col gap-1">
+
+  <div class="w-full text-center font-bold text-amber-400" text="${text.arena-title}"></div>
+
+  <div id="arenas" class="w-full h-[120px] overflow-y-auto flex flex-col gap-1 pr-1 scrollbar-thumb-slate-500 scrollbar-track-slate-800"></div>
+
+  <button class="w-full px-1 py-[2px] text-xs text-center border bg-slate-800 border-slate-600 hover:bg-slate-700 active:bg-slate-600" callback="close" text="${text.close}"></button>
+
+</ctml>

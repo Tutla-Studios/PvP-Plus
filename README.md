@@ -189,6 +189,8 @@ Autocomplete is context-aware per setting type:
 |----------------|----------|-------------------------------------------------------|
 | `hub_location` | location | Where players are sent after a fight, forfeit, or leaving spectator mode |
 | `restore_inventory` | boolean | Give players their own items, armor, XP, effects and game mode back after a fight, forfeit or disconnect (default `true`; set `false` for kit-only servers) |
+| `ctml_screens` | boolean | Show menus as CTML screens instead of inventories (default `true`, needs CraftyTML) |
+| `ctml_queue_file`, `ctml_duel_file`, `ctml_kit_select_file`, `ctml_arena_select_file`, `ctml_hologram_file` | file | Your own `.ctml` designs, see [CTML screens](#ctml-screens) |
 
 Backups are written to `plugins/pvp-plus/snapshots/` when a player enters a fight, so a server stop or crash mid-fight doesn't lose their items: they're given back the next time the player joins.
 
@@ -200,6 +202,7 @@ Backups are written to `plugins/pvp-plus/snapshots/` when a player enters a figh
 | `pvpplus.command.arena` | op | `/arena` |
 | `pvpplus.command.kit` | op | `/kit` |
 | `pvpplus.command.pvpsettings` | op | `/pvpsettings` |
+| `pvpplus.command.pvpholograms` | op | `/pvpholograms` |
 
 `/duel`, `/queue`, `/party`, `/leavefight` and `/spectate` need no permission. The old `permission.node` still works and grants `pvpplus.admin`.
 
@@ -209,6 +212,44 @@ Backups are written to `plugins/pvp-plus/snapshots/` when a player enters a figh
 /pvpsettings hub_location here      Set hub to your current position
 /pvpsettings hub_location clear     Unset — players fall back to above the arena corner
 ```
+
+### CTML screens
+
+With [CraftyTML](https://modrinth.com/mod/ctml) and [Tums](https://modrinth.com/mod/tums) in your `plugins` folder, the queue, duel, kit and arena menus open as floating windows instead of inventories. Players look to aim, click to press, scroll the hotbar to scroll, and sneak to close. Nothing is needed on the client. On Minecraft 26.3, use version 1.0.0 of both.
+
+```
+/pvpsettings ctml_screens false                   Use the inventory menus instead
+/pvpsettings ctml_queue_file my-queue.ctml        Use your own design
+/pvpsettings ctml_queue_file clear                Back to the built-in design
+```
+
+To make your own, copy a file from `plugins/pvp-plus/ctml/examples/` into `plugins/pvp-plus/ctml/` and edit the copy. The examples folder is overwritten on every start. If a file is missing or broken, the console says why and the built-in design is used. `.ctml` files are scripts that run on your server, so only use ones you trust.
+
+| Setting | Element ids needed | Variables | Callbacks |
+|---|---|---|---|
+| `ctml_queue_file`, `ctml_kit_select_file` | `kits` | | `close` |
+| `ctml_arena_select_file` | `arenas` | | `close` |
+| `ctml_duel_file` | | `duel.kit`, `duel.icon`, `duel.rounds`, `duel.arena`, `duel.opponent` | `change-kit`, `change-arena`, `rounds-up`, `rounds-down`, `start`, `close` |
+| `ctml_hologram_file` | `kits` | `selected.name`, `selected.icon`, `join-label` | `join` |
+
+PvP+ fills the `kits` or `arenas` element with one row per kit or arena. To change the rows of `my-queue.ctml`, add `my-queue.row.ctml` next to it. Rows can use:
+
+- **Kits:** `kit.name`, `kit.icon`, `kit.rounds`, `kit.waiting`, and in the hologram `kit.show-selected`, a class that hides the element unless the kit is selected
+- **Arenas:** `arena.name`, `arena.icon`, `arena.status`, `arena.spawns1`, `arena.spawns2`
+- **Selecting a row:** `callback="${kit.select}"` or `callback="${arena.select}"`
+
+Write variables as `${kit.name}`. Everything under `messages.ctml` in `config.yml` is available too, as `${text.rounds}` and so on.
+
+### Queue holograms
+
+```
+/pvpholograms create <id>    Put a queue hologram in front of you
+/pvpholograms move <id>      Move it in front of you
+/pvpholograms remove <id>    Remove it
+/pvpholograms list           List all holograms
+```
+
+Players look at the hologram, scroll through the kits with the hotbar, click one to select it, and press the button to join its queue or leave the queue they're in. Everyone has their own selection. Holograms need CraftyTML, are saved in `holograms.yml`, and work whether or not `ctml_screens` is on.
 
 ### Messages
 

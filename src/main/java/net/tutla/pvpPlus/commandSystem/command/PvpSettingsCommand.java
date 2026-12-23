@@ -7,6 +7,7 @@ import net.tutla.pvpPlus.commandSystem.CommandTabAutoComplete;
 import net.tutla.pvpPlus.commandSystem.TutlaCommand;
 import net.tutla.pvpPlus.config.ConfigSetting;
 import net.tutla.pvpPlus.config.PluginConfig;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.message.Messages;
 
 import java.util.ArrayList;
@@ -26,14 +27,13 @@ public class PvpSettingsCommand extends TutlaCommand {
 
         for (ConfigSetting setting : ConfigSetting.values()) {
             settingKeys.add(setting.key);
-            List<String> values = switch (setting.type) {
-                case BOOLEAN -> List.of("true", "false");
-                case LOCATION -> List.of("here", "clear");
-            };
-            children.add(
-                new CommandTabAutoComplete(setting.key, List.of(), "<values>")
-                    .setValues(values)
-            );
+            children.add(switch (setting.type) {
+                case BOOLEAN -> new CommandTabAutoComplete(setting.key, List.of(), "<values>")
+                        .setValues(List.of("true", "false"));
+                case LOCATION -> new CommandTabAutoComplete(setting.key, List.of(), "<values>")
+                        .setValues(List.of("here", "clear"));
+                case CTML_FILE -> new CommandTabAutoComplete(setting.key, List.of(), "<ctml>");
+            });
         }
 
         settingKeys.add("reload");
@@ -66,6 +66,7 @@ public class PvpSettingsCommand extends TutlaCommand {
 
         if (ctx.args[0].equalsIgnoreCase("reload")) {
             sendResult(ctx, config.load(), "success.config-reloaded");
+            PvpPlus.getInstance().getHologramManager().respawnAll();
             return true;
         }
 
@@ -80,6 +81,7 @@ public class PvpSettingsCommand extends TutlaCommand {
         switch (setting.type) {
             case LOCATION -> handleLocation(ctx, setting, config);
             case BOOLEAN -> handleBoolean(ctx, setting, config);
+            case CTML_FILE -> handleCtmlFile(ctx, setting, config);
         }
         return true;
     }
@@ -109,6 +111,18 @@ public class PvpSettingsCommand extends TutlaCommand {
         boolean saved = config.setBoolean(setting, boolValue);
         sendResult(ctx, saved, "success.setting-set",
                 "setting", setting.key, "value", config.describe(setting));
+    }
+
+    private void handleCtmlFile(CommandContext ctx, ConfigSetting setting, PluginConfig config) {
+        String file = ctx.args[1].equalsIgnoreCase("clear") ? "" : ctx.args[1];
+        if (!file.isEmpty() && CtmlFiles.find(file) == null) {
+            ctx.send("error.ctml-file-not-found", "file", file);
+            return;
+        }
+        boolean saved = config.setString(setting, file);
+        sendResult(ctx, saved, "success.setting-set",
+                "setting", setting.key, "value", config.describe(setting));
+        PvpPlus.getInstance().getHologramManager().respawnAll();
     }
 
     private void sendResult(CommandContext ctx, boolean saved, String path, Object... placeholders) {

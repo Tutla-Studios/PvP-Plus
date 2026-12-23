@@ -9,6 +9,8 @@ import net.tutla.pvpPlus.fight.FightType;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.party.Party;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
+import net.tutla.pvpPlus.ctml.CtmlMenus;
 import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -29,7 +31,20 @@ public class DuelGui {
             Kit kit, Arena arena, int rounds,
             Player target, boolean enemyIsTeam,
             List<FightTeam> prebuiltTeams, FightType prebuiltType  // null for normal duels
-    ) {}
+    ) {
+        public DuelConfig withKit(Kit kit) {
+            return new DuelConfig(kit, arena, kit.getDefaultRounds(), target, enemyIsTeam, prebuiltTeams, prebuiltType);
+        }
+
+        public DuelConfig withArena(Arena arena) {
+            return new DuelConfig(kit, arena, rounds, target, enemyIsTeam, prebuiltTeams, prebuiltType);
+        }
+
+        public DuelConfig addRounds(int delta) {
+            return new DuelConfig(kit, arena, Math.clamp(rounds + delta, 1, 99), target, enemyIsTeam,
+                    prebuiltTeams, prebuiltType);
+        }
+    }
 
     public static void openForTeams(Player player, DuelManager duelManager,
                                     KitManager kitManager,
@@ -56,8 +71,10 @@ public class DuelGui {
         openWith(player, config, duelManager, kitManager);
     }
 
-    private static void openWith(Player player, DuelConfig config,
-                                 DuelManager duelManager, KitManager kitManager) {
+    public static void openWith(Player player, DuelConfig config,
+                                DuelManager duelManager, KitManager kitManager) {
+        if (CtmlFiles.useScreens() && CtmlMenus.openDuel(player, config, duelManager, kitManager)) return;
+
         Inventory inv = Bukkit.createInventory(null, 27,
                 Messages.get("gui.duel.title"));
 
@@ -123,6 +140,104 @@ public class DuelGui {
         return item;
     }
 
+    /** Starts the fight or sends the challenge. */
+    public static void start(Player player, DuelConfig config, DuelManager duelManager) {
+        if (config.prebuiltTeams() != null) {
+            Arena arena = config.arena() != null
+                    ? config.arena()
+                    : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
+
+            if (arena == null) {
+                Messages.send(player, "error.no-arena");
+                return;
+            }
+
+            boolean started = PvpPlus.getInstance().getFightManager().startFight(
+                    config.prebuiltType(),
+                    config.prebuiltTeams(),
+                    arena, config.kit(), config.rounds());
+
+            if (started) {
+                Messages.send(player, "success.fight-started");
+            } else {
+                Messages.send(player, "error.fight-start-failed");
+            }
+            return;
+        }
+
+        if (config.enemyIsTeam()) {
+            Party myParty = PvpPlus.getInstance().getPartyManager().getParty(player);
+            if (myParty == null) {
+                Messages.send(player, "error.not-in-party");
+                return;
+            }
+
+            Arena arena = config.arena() != null
+                    ? config.arena()
+                    : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
+
+            if (arena == null) {
+                Messages.send(player, "error.no-arena");
+                return;
+            }
+
+            // config.target() is the enemy leader — send the challenge with full config
+            var result = PvpPlus.getInstance().getPartyManager().sendDuel(
+                    player,
+                    config.target().getName(),
+                    config.kit(),
+                    arena,
+                    config.rounds()
+            );
+
+            switch (result) {
+                case SENT -> {
+                    Party challenged = PvpPlus.getInstance().getPartyManager().getParty(config.target());
+                    PvpPlus.getInstance().getPartyManager().broadcastToParty(challenged,
+                            "party.duel-received",
+                            "player", player.getName(),
+                            "kit", config.kit().getName(),
+                            "rounds", config.rounds());
+                    Messages.send(player, "success.party-duel-sent");
+                }
+                case NOT_IN_PARTY ->
+                        Messages.send(player, "error.not-in-party");
+                case NOT_LEADER ->
+                        Messages.send(player, "error.leader-only");
+                case TARGET_NOT_FOUND ->
+                        Messages.send(player, "error.target-not-in-party");
+                case ALREADY_PENDING ->
+                        Messages.send(player, "error.already-pending", "type", Messages.get("words.party-duel"));
+            }
+            return;
+        } else {
+            Player target = config.target();
+            if (target == null) return;
+            var result = duelManager.sendDuel(player, target, config.kit(), config.arena(), config.rounds());
+            switch (result) {
+                case SENT -> {
+                    Messages.send(player, "success.duel-sent", "player", target.getName());
+                    Messages.send(target, "duel.received",
+                            "player", player.getName(),
+                            "kit", config.kit().getName(),
+                            "rounds", config.rounds());
+                }
+                case SELF_DUEL ->
+                        Messages.send(player, "error.self-target");
+                case TARGET_BUSY ->
+                        Messages.send(player, "error.target-in-fight");
+                case SENDER_BUSY ->
+                        Messages.send(player, "error.in-fight");
+                case REQUESTS_DISABLED ->
+                        Messages.send(player, "error.duels-disabled");
+                case ALREADY_PENDING ->
+                        Messages.send(player, "error.already-pending", "type", Messages.get("words.duel"));
+                case NO_ARENA ->
+                        Messages.send(player, "error.no-arena");
+            }
+        }
+    }
+
     public record DuelGuiHandler(
             DuelConfig config, DuelManager duelManager, KitManager kitManager
     ) implements GuiHandler {
@@ -134,126 +249,19 @@ public class DuelGui {
 
             switch (slot) {
                 case 11 ->
-                        KitSelectGui.open(player, kitManager, 0, kit -> {
-                            DuelConfig updated = new DuelConfig(kit, config.arena(),
-                                    kit.getDefaultRounds(), config.target(), config.enemyIsTeam(),
-                                    config.prebuiltTeams(), config.prebuiltType());
-                            openWith(player, updated, duelManager, kitManager);
-                        });
+                        KitSelectGui.open(player, kitManager, 0, kit ->
+                                openWith(player, config.withKit(kit), duelManager, kitManager));
                 case 13 -> {
                     int delta = event.getClick() == ClickType.RIGHT ? -1 : 1;
-                    int newRounds = Math.max(1, Math.min(99, config.rounds() + delta));
-                    DuelConfig updated = new DuelConfig(config.kit(), config.arena(),
-                            newRounds, config.target(), config.enemyIsTeam(),
-                            config.prebuiltTeams(), config.prebuiltType());
-                    openWith(player, updated, duelManager, kitManager);
+                    openWith(player, config.addRounds(delta), duelManager, kitManager);
                 }
-                case 15 -> {
-                    ArenaSelectGui.open(player, PvpPlus.getInstance().getArenaManager(), 0, arena -> {
-                        DuelConfig updated = new DuelConfig(config.kit(), arena,
-                                config.rounds(), config.target(), config.enemyIsTeam(),
-                                config.prebuiltTeams(), config.prebuiltType());
-                        openWith(player, updated, duelManager, kitManager);
-                    });
-                }
+                case 15 ->
+                        ArenaSelectGui.open(player, PvpPlus.getInstance().getArenaManager(), 0, arena ->
+                                openWith(player, config.withArena(arena), duelManager, kitManager));
                 case 22 -> {
                     if (config.kit() == null) return;
                     player.closeInventory();
-
-                    if (config.prebuiltTeams() != null) {
-                        Arena arena = config.arena() != null
-                                ? config.arena()
-                                : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
-
-                        if (arena == null) {
-                            Messages.send(player, "error.no-arena");
-                            return;
-                        }
-
-                        boolean started = PvpPlus.getInstance().getFightManager().startFight(
-                                config.prebuiltType(),
-                                config.prebuiltTeams(),
-                                arena, config.kit(), config.rounds());
-
-                        if (started) {
-                            Messages.send(player, "success.fight-started");
-                        } else {
-                            Messages.send(player, "error.fight-start-failed");
-                        }
-                        return;
-                    }
-
-                    if (config.enemyIsTeam()) {
-                        Party myParty = PvpPlus.getInstance().getPartyManager().getParty(player);
-                        if (myParty == null) {
-                            Messages.send(player, "error.not-in-party");
-                            return;
-                        }
-
-                        Arena arena = config.arena() != null
-                                ? config.arena()
-                                : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
-
-                        if (arena == null) {
-                            Messages.send(player, "error.no-arena");
-                            return;
-                        }
-
-                        // config.target() is the enemy leader — send the challenge with full config
-                        var result = PvpPlus.getInstance().getPartyManager().sendDuel(
-                                player,
-                                config.target().getName(),
-                                config.kit(),
-                                arena,
-                                config.rounds()
-                        );
-
-                        switch (result) {
-                            case SENT -> {
-                                Party challenged = PvpPlus.getInstance().getPartyManager().getParty(config.target());
-                                PvpPlus.getInstance().getPartyManager().broadcastToParty(challenged,
-                                        "party.duel-received",
-                                        "player", player.getName(),
-                                        "kit", config.kit().getName(),
-                                        "rounds", config.rounds());
-                                Messages.send(player, "success.party-duel-sent");
-                            }
-                            case NOT_IN_PARTY ->
-                                    Messages.send(player, "error.not-in-party");
-                            case NOT_LEADER ->
-                                    Messages.send(player, "error.leader-only");
-                            case TARGET_NOT_FOUND ->
-                                    Messages.send(player, "error.target-not-in-party");
-                            case ALREADY_PENDING ->
-                                    Messages.send(player, "error.already-pending", "type", Messages.get("words.party-duel"));
-                        }
-                        return;
-                    } else {
-                        Player target = config.target();
-                        if (target == null) return;
-                        var result = duelManager.sendDuel(player, target, config.kit(), config.arena(), config.rounds());
-                        switch (result) {
-                            case SENT -> {
-                                Messages.send(player, "success.duel-sent", "player", target.getName());
-                                Messages.send(target, "duel.received",
-                                        "player", player.getName(),
-                                        "kit", config.kit().getName(),
-                                        "rounds", config.rounds());
-                            }
-                            case SELF_DUEL ->
-                                    Messages.send(player, "error.self-target");
-                            case TARGET_BUSY ->
-                                    Messages.send(player, "error.target-in-fight");
-                            case SENDER_BUSY ->
-                                    Messages.send(player, "error.in-fight");
-                            case REQUESTS_DISABLED ->
-                                    Messages.send(player, "error.duels-disabled");
-                            case ALREADY_PENDING ->
-                                    Messages.send(player, "error.already-pending", "type", Messages.get("words.duel"));
-                            case NO_ARENA ->
-                                    Messages.send(player, "error.no-arena");
-                        }
-                    }
+                    start(player, config, duelManager);
                 }
             }
         }

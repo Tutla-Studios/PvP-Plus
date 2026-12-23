@@ -8,21 +8,22 @@
 #     Set with: /pvpsettings hub_location here
 #     Clear with: /pvpsettings hub_location clear
 #     When not set, players teleport to just above the arena corner.
-#
-# UPDATES
-#   When the plugin updates, new lines are added to this file, lines that are no longer used are
-#   removed, and your own values are kept. The old file is copied to config-backups/ first.
-#   Your own comments are not carried over.
 
-# Managed by the plugin, do not change.
+# Managed by the plugin, do NOT change.
 config-version: 1
 
-# Save each player's own items, armor, XP, effects and game mode when they enter a fight (or
-# start spectating), and give them back when the fight ends, they forfeit or they disconnect.
-# Backups are kept in plugins/pvp-plus/snapshots/ so a server restart in the middle of a fight
-# doesn't lose them; they are given back when the player next joins.
-# Set to false for kit-only servers where inventories should simply be cleared after a fight.
+# Save each player's own items, armor, XP, effects and game mode when they enter a fight.
 restore_inventory: true
+
+# Show menus as CTML screens instead of inventories. Needs the CraftyTML plugin (https://modrinth.com/mod/ctml);
+ctml_screens: true
+
+# Your own .ctml designs, from plugins/pvp-plus/ctml/. Leave empty for the built-in ones.
+ctml_queue_file: ""
+ctml_duel_file: ""
+ctml_kit_select_file: ""
+ctml_arena_select_file: ""
+ctml_hologram_file: "" # used by /pvpholograms
 
 # Every message the plugin shows. Colours use MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
 #  - Words in <angle brackets> such as <player> or <kit> are filled in by the plugin.
@@ -42,6 +43,7 @@ messages:
     kit: "kit"
     player: "player"
     setting: "setting"
+    hologram: "hologram"
     duel: "duel request"
     party-invite: "party invite"
     party-duel: "party duel"
@@ -57,6 +59,9 @@ messages:
     already-pending: "They already have a pending <type>."
     self-target: "You can't do that to yourself."
     config-failed: "Could not read or save config.yml. Check the console for details."
+    ctml-missing: "Holograms need the CraftyTML plugin, which isn't installed."
+    ctml-file-not-found: "There is no <yellow><file></yellow> in plugins/pvp-plus/ctml/."
+    holograms-not-saved: "Could not save holograms.yml. Check the console for details."
     # Fights
     no-arena: "No arenas are available right now."
     fight-start-failed: "Could not start the fight. Someone may be offline or already in one."
@@ -85,6 +90,8 @@ messages:
     deleted: "Deleted <type> <yellow><name></yellow>."
     setting-set: "Set <yellow><setting></yellow> to <white><value></white>."
     config-reloaded: "Config reloaded."
+    hologram-created: "Hologram <yellow><hologram></yellow> created."
+    hologram-moved: "Hologram <yellow><hologram></yellow> moved here."
     # Arenas
     arena-created:
       - "Arena <yellow><arena></yellow> setup started."
@@ -122,6 +129,7 @@ messages:
     arena-setup-cancelled: "Arena setup for <white><arena></white> cancelled."
     no-arenas-configured: "No arenas configured yet."
     no-kits-configured: "No kits configured yet."
+    no-holograms: "No holograms yet."
     kit-config-unavailable: "Config for kit <white><kit></white> is not implemented yet."
     # Requests
     request-denied: "You denied the <type>."
@@ -219,14 +227,47 @@ messages:
     owner-admin: "<aqua>[admin]"
     owner-player: "<gray>[player]"
 
+  hologram:
+    list-header: "<green>--- Queue Holograms ---"
+    list-entry: "<white><hologram> <gray>| <location> in <world>"
+
   settings:
     list-header: "<gold>--- PvP Settings ---"
     list-entry: "<white><setting> <dark_gray>(<type>) <gray>= <yellow><value></yellow>  <dark_gray><description>"
     location: "<location> in <world>"
     not-set: "not set"
+    built-in: "built-in design"
     descriptions:
       hub_location: "Teleport destination after fights"
       restore_inventory: "Give players their own items, XP, effects and game mode back after a fight"
+      ctml_screens: "Show menus as CTML screens instead of inventories"
+      ctml_queue_file: "Your own queue screen"
+      ctml_duel_file: "Your own duel setup screen"
+      ctml_kit_select_file: "Your own kit select screen"
+      ctml_arena_select_file: "Your own arena select screen"
+      ctml_hologram_file: "Your own queue hologram"
+
+  # Text in CTML screens and holograms, used in .ctml files as ${text.queue-title} and so on.
+  # Plain text, colours are set in the .ctml file.
+  ctml:
+    queue-title: "Join a queue"
+    kit-title: "Select a kit"
+    arena-title: "Select an arena"
+    duel-title: "Duel"
+    hologram-title: "Find a match"
+    kit: "Kit"
+    arena: "Arena"
+    rounds: "Rounds"
+    waiting: "Waiting"
+    available: "Available"
+    in-use: "In use"
+    no-kit: "None"
+    any-arena: "Any"
+    change: "Change"
+    start: "Start"
+    close: "Close"
+    join-queue: "Join queue"
+    leave-queue: "Leave queue"
 
   gui:
     previous: "<green>← Previous Page"

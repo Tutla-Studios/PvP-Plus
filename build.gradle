@@ -6,6 +6,9 @@ plugins {
 group = 'net.tutla'
 version = '1.2'
 ext.mcVersion = '26.3'
+// Optional at runtime. CraftyTML 1.1.0 and up need Minecraft 26.4.1.
+ext.ctmlVersion = '1.0.0'
+ext.tumsVersion = '1.0.0'
 
 repositories {
     mavenCentral()
@@ -17,10 +20,21 @@ repositories {
         name = "sonatype"
         url = "https://oss.sonatype.org/content/groups/public/"
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter { includeGroup("maven.modrinth") }
+    }
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:${mcVersion}.build.+")
+    compileOnly("maven.modrinth:ctml:${ctmlVersion}")
+    compileOnly("maven.modrinth:tums:${tumsVersion}")
 }
 
 tasks {
@@ -29,6 +43,10 @@ tasks {
         // This is the only required configuration besides applying the plugin.
         // Your plugin's jar (or shadowJar if present) will be used automatically.
         minecraftVersion(mcVersion)
+        downloadPlugins {
+            modrinth("ctml", ctmlVersion)
+            modrinth("tums", tumsVersion)
+        }
     }
 }
 

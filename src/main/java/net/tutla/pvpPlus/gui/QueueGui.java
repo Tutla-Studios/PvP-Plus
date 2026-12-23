@@ -3,6 +3,8 @@ package net.tutla.pvpPlus.gui;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.queue.QueueManager;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
+import net.tutla.pvpPlus.ctml.CtmlMenus;
 import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -21,6 +23,7 @@ public class QueueGui {
 
     public static void open(Player player, QueueManager queueManager, KitManager kitManager) {
         queueManager.checkAndLeave(player);
+        if (CtmlFiles.useScreens() && CtmlMenus.openQueue(player, queueManager, kitManager)) return;
 
         List<Kit> kits = new ArrayList<>(kitManager.getServerKits());
         int size = Math.max(9, (int)(Math.ceil(kits.size() / 9.0)) * 9);
@@ -55,6 +58,17 @@ public class QueueGui {
         GuiManager.register(player, new QueueGuiHandler(kits, queueManager));
     }
 
+    public static void join(Player player, Kit kit, QueueManager queueManager) {
+        var result = queueManager.joinQueue(player, kit);
+        switch (result) {
+            case JOINED -> Messages.send(player, "success.queue-joined", "kit", kit.getName());
+            case ALREADY_IN_QUEUE -> Messages.send(player, "error.already-in-queue");
+            case IN_FIGHT -> Messages.send(player, "error.in-fight");
+            case NO_KIT -> Messages.send(player, "error.not-found",
+                    "type", Messages.get("words.kit"), "name", kit.getName());
+        }
+    }
+
     public record QueueGuiHandler(
             List<Kit> kits, QueueManager queueManager
     ) implements GuiHandler {
@@ -66,14 +80,7 @@ public class QueueGui {
             if (slot >= kits.size()) return;
             Kit kit = kits.get(slot);
             player.closeInventory();
-            var result = queueManager.joinQueue(player, kit);
-            switch (result) {
-                case JOINED -> Messages.send(player, "success.queue-joined", "kit", kit.getName());
-                case ALREADY_IN_QUEUE -> Messages.send(player, "error.already-in-queue");
-                case IN_FIGHT -> Messages.send(player, "error.in-fight");
-                case NO_KIT -> Messages.send(player, "error.not-found",
-                        "type", Messages.get("words.kit"), "name", kit.getName());
-            }
+            join(player, kit, queueManager);
         }
     }
 }

@@ -1,0 +1,7 @@
+<div class="w-full shrink-0 flex flex-row items-center gap-1 px-1 py-[2px] bg-slate-800 border border-slate-700 hover:bg-slate-700 active:bg-sky-800" callback="${kit.select}">
+  <div class="w-1 h-4 bg-emerald-400 ${kit.show-selected}"></div>
+  <img src="${kit.icon}" class="w-4 h-4"></img>
+  <span class="flex-1 text-sm" text="${kit.name}"></span>
+  <span class="text-xs text-slate-400" text="${text.rounds}: ${kit.rounds}"></span>
+  <span class="text-xs text-emerald-300" text="${text.waiting}: ${kit.waiting}"></span>
+</div>

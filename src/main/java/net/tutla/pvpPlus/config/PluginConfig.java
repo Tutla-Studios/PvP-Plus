@@ -158,6 +158,14 @@ public class PluginConfig {
         return text;
     }
 
+    /** Every message path starting with the prefix, without the prefix. */
+    public List<String> getMessageKeys(String prefix) {
+        return messages.keySet().stream()
+                .filter(path -> path.startsWith(prefix))
+                .map(path -> path.substring(prefix.length()))
+                .toList();
+    }
+
     // -------------------------------------------------------------------------
     // Settings
     // -------------------------------------------------------------------------
@@ -201,6 +209,14 @@ public class PluginConfig {
         return change(() -> config.set(setting.key, value));
     }
 
+    public String getString(ConfigSetting setting) {
+        return config.getString(setting.key, "");
+    }
+
+    public boolean setString(ConfigSetting setting, String value) {
+        return change(() -> config.set(setting.key, value));
+    }
+
     public boolean clearSetting(ConfigSetting setting) {
         return change(() -> config.set(setting.key, null));
     }
@@ -226,6 +242,9 @@ public class PluginConfig {
                             "world", l.getWorld().getName()))
                     .orElseGet(() -> Messages.get("settings.not-set"));
             case BOOLEAN -> Component.text(getBoolean(setting));
+            case CTML_FILE -> getString(setting).isBlank()
+                    ? Messages.get("settings.built-in")
+                    : Component.text(getString(setting));
         };
     }
 }

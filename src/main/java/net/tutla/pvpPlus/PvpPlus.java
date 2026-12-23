@@ -4,10 +4,12 @@ import net.tutla.pvpPlus.arena.ArenaSerializer;
 import net.tutla.pvpPlus.commandSystem.CommandContext;
 import net.tutla.pvpPlus.commandSystem.CommandSystem;
 import net.tutla.pvpPlus.config.PluginConfig;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.duel.DuelManager;
 import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.SnapshotManager;
 import net.tutla.pvpPlus.gui.GuiManager;
+import net.tutla.pvpPlus.hologram.HologramManager;
 import net.tutla.pvpPlus.kit.KitSerializer;
 import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.kit.KitManager;
@@ -40,6 +42,7 @@ public final class PvpPlus extends JavaPlugin {
     private final FightManager fightManager = new FightManager(this, arenaManager, kitManager, snapshotManager);
     private final QueueManager queueManager = new QueueManager(fightManager, arenaManager);
     private final DuelManager duelManager = new DuelManager(this, fightManager, arenaManager);
+    private final HologramManager hologramManager = new HologramManager(this);
 
     // access functions
     public static PvpPlus getInstance() {
@@ -64,6 +67,9 @@ public final class PvpPlus extends JavaPlugin {
     public DuelManager getDuelManager(){
         return duelManager;
     }
+    public HologramManager getHologramManager(){
+        return hologramManager;
+    }
     public PluginConfig getPluginConfig() {
         return pluginConfig;
     }
@@ -78,6 +84,8 @@ public final class PvpPlus extends JavaPlugin {
         kitManager.loadAll();
         arenaManager.loadAll();
         commandSystem.initialise();
+        if (CtmlFiles.isInstalled()) CtmlFiles.copyExamples();
+        hologramManager.enable();
 
 
         getServer().getPluginManager().registerEvents(new EventListeners(), this);
@@ -99,6 +107,7 @@ public final class PvpPlus extends JavaPlugin {
     public void onDisable() {
         // Give everyone still in a fight their own items back before the server stops
         if (pluginConfig != null) fightManager.shutdown();
+        hologramManager.disable();
     }
 
     @Override

@@ -5,6 +5,7 @@ import net.tutla.pvpPlus.PvpPlus;
 import net.tutla.pvpPlus.commandSystem.command.*;
 import net.tutla.pvpPlus.commandSystem.command.PvpSettingsCommand;
 import net.tutla.pvpPlus.arena.Arena;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.kit.Kit;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -34,6 +35,7 @@ public class CommandSystem {
         commands.add(new LeaveFightCommand(pvpPlus.getFightManager()));
         commands.add(new SpectateCommand(pvpPlus.getFightManager()));
         commands.add(new PvpSettingsCommand());
+        commands.add(new PvpHologramsCommand(pvpPlus.getHologramManager()));
     }
 
     public boolean execute(CommandContext cmdParams){
@@ -116,6 +118,16 @@ public class CommandSystem {
             case "<kit>" -> {
                 return pvpPlus.getKitManager().getAllKits().stream()
                         .map(Kit::getName)
+                        .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<hologram>" -> {
+                return pvpPlus.getHologramManager().getAll().keySet().stream()
+                        .filter(id -> id.startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<ctml>" -> {
+                return Stream.concat(CtmlFiles.list().stream(), Stream.of("clear"))
                         .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
                         .toList();
             }

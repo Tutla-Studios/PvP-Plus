@@ -1,0 +1,14 @@
+<ctml class="w-full h-full bg-slate-900 text-slate-100 text-shadow p-2 flex flex-col gap-1">
+
+  <div class="w-full text-center font-bold text-amber-400" text="${text.hologram-title}"></div>
+
+  <div id="kits" class="w-full h-[96px] overflow-y-auto flex flex-col gap-1 pr-1 scrollbar-thumb-slate-500 scrollbar-track-slate-800"></div>
+
+  <div class="w-full flex flex-row gap-1 items-center justify-center">
+    <img src="${selected.icon}" class="w-4 h-4"></img>
+    <span class="text-sm" text="${selected.name}"></span>
+  </div>
+
+  <button class="w-full px-1 py-1 text-sm text-center border bg-emerald-700 border-emerald-400 hover:bg-emerald-600 active:bg-emerald-800" callback="join" text="${join-label}"></button>
+
+</ctml>

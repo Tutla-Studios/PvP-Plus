@@ -2,6 +2,8 @@ package net.tutla.pvpPlus.gui;
 
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
+import net.tutla.pvpPlus.ctml.CtmlFiles;
+import net.tutla.pvpPlus.ctml.CtmlMenus;
 import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -20,6 +22,8 @@ public class KitSelectGui {
     private static final int PAGE_SIZE = 45; // 5 rows of 9, bottom row for navigation
 
     public static void open(Player player, KitManager kitManager, int page, Consumer<Kit> onSelect) {
+        if (CtmlFiles.useScreens() && CtmlMenus.openKitSelect(player, kitManager, onSelect)) return;
+
         List<Kit> kits = new ArrayList<>(kitManager.getServerKits());
         int totalPages = Math.max(1, (int) Math.ceil(kits.size() / (double) PAGE_SIZE));
         page = Math.max(0, Math.min(page, totalPages - 1));
