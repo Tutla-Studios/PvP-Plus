@@ -17,6 +17,13 @@
 # Managed by the plugin, do not change.
 config-version: 1
 
+# Save each player's own items, armor, XP, effects and game mode when they enter a fight (or
+# start spectating), and give them back when the fight ends, they forfeit or they disconnect.
+# Backups are kept in plugins/pvp-plus/snapshots/ so a server restart in the middle of a fight
+# doesn't lose them; they are given back when the player next joins.
+# Set to false for kit-only servers where inventories should simply be cleared after a fight.
+restore_inventory: true
+
 # Every message the plugin shows. Colours use MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
 #  - Words in <angle brackets> such as <player> or <kit> are filled in by the plugin.
 #  - Set a chat message to "" to turn it off.
@@ -41,6 +48,7 @@ messages:
 
   error:
     # General errors, shared by all commands
+    no-permission: "You don't have permission to use this command. <gray>(needs <white><permission></white>)"
     usage: "Usage: <yellow><usage></yellow>"
     not-found: "No <type> named <yellow><name></yellow> found."
     already-exists: "That <type> already exists: <yellow><name></yellow>"
@@ -106,6 +114,7 @@ messages:
     duel-sent: "Duel request sent to <yellow><player></yellow>. <gray>(30s to accept)"
     queue-joined: "Joined queue for <yellow><kit></yellow>!"
     fight-started: "Fight started!"
+    items-restored: "Your items from before your last fight were given back."
 
   info:
     setting-cleared: "Cleared <white><setting></white>."
@@ -217,6 +226,7 @@ messages:
     not-set: "not set"
     descriptions:
       hub_location: "Teleport destination after fights"
+      restore_inventory: "Give players their own items, XP, effects and game mode back after a fight"
 
   gui:
     previous: "<green>← Previous Page"

@@ -29,6 +29,16 @@ public abstract class TutlaCommand {
 
     public abstract boolean run(CommandContext params);
 
+    /** Permission node needed to use this command, or null if everyone can use it. */
+    public String permission() {
+        return null;
+    }
+
+    public boolean canUse(Player player) {
+        String node = permission();
+        return node == null || player.hasPermission(node);
+    }
+
     public void help(Player player){
         Messages.send(player, "error.usage", "usage", help);
     }

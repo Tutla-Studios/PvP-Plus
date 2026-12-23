@@ -191,7 +191,9 @@ public class PluginConfig {
         });
     }
 
-    public boolean getBoolean(ConfigSetting setting, boolean def) {
+    /** Reads a boolean setting, falling back to the setting's own default. */
+    public boolean getBoolean(ConfigSetting setting) {
+        boolean def = setting.defaultValue instanceof Boolean b && b;
         return config.getBoolean(setting.key, def);
     }
 
@@ -223,7 +225,7 @@ public class PluginConfig {
                             "location", Messages.formatLocation(l),
                             "world", l.getWorld().getName()))
                     .orElseGet(() -> Messages.get("settings.not-set"));
-            case BOOLEAN -> Component.text(getBoolean(setting, false));
+            case BOOLEAN -> Component.text(getBoolean(setting));
         };
     }
 }

@@ -39,6 +39,11 @@ public class ArenaCommand extends TutlaCommand {
     }
 
     @Override
+    public String permission() {
+        return "pvpplus.command.arena";
+    }
+
+    @Override
     public boolean run(CommandContext ctx) {
         if (ctx.args.length == 0) return false;
 

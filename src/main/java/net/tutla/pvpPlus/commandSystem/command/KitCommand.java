@@ -34,6 +34,11 @@ public class KitCommand extends TutlaCommand {
     }
 
     @Override
+    public String permission() {
+        return "pvpplus.command.kit";
+    }
+
+    @Override
     public boolean run(CommandContext ctx) {
         if (ctx.args.length == 0) return false;
         switch (ctx.args[0].toLowerCase()) {

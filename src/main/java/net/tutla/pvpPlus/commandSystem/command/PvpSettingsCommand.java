@@ -44,6 +44,11 @@ public class PvpSettingsCommand extends TutlaCommand {
     }
 
     @Override
+    public String permission() {
+        return "pvpplus.command.pvpsettings";
+    }
+
+    @Override
     public boolean run(CommandContext ctx) {
         PluginConfig config = PvpPlus.getInstance().getPluginConfig();
 

@@ -39,6 +39,10 @@ public class CommandSystem {
     public boolean execute(CommandContext cmdParams){
         for (TutlaCommand command : commands){
             if (cmdParams.cmd.getName().equalsIgnoreCase(command.name())){
+                if (!command.canUse(cmdParams.player)) {
+                    cmdParams.send("error.no-permission", "permission", command.permission());
+                    return true;
+                }
                 if (!command.run(cmdParams)){
                     command.help(cmdParams.player);
                 };
@@ -51,6 +55,7 @@ public class CommandSystem {
         if (ctx.args.length > 0) {
             for (TutlaCommand command : commands) {
                 if (command.name().equalsIgnoreCase(ctx.cmd.getName())) {
+                    if (!command.canUse(ctx.player)) return Collections.emptyList();
                     int cidx = 0;
                     CommandTabAutoComplete complete = getAutoComplete(command.autocomplete, ctx, cidx);
                     if (complete != null) {

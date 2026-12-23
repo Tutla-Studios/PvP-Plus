@@ -188,6 +188,20 @@ Autocomplete is context-aware per setting type:
 | Setting        | Type     | Description                                           |
 |----------------|----------|-------------------------------------------------------|
 | `hub_location` | location | Where players are sent after a fight, forfeit, or leaving spectator mode |
+| `restore_inventory` | boolean | Give players their own items, armor, XP, effects and game mode back after a fight, forfeit or disconnect (default `true`; set `false` for kit-only servers) |
+
+Backups are written to `plugins/pvp-plus/snapshots/` when a player enters a fight, so a server stop or crash mid-fight doesn't lose their items: they're given back the next time the player joins.
+
+### Permissions
+
+| Node | Default | Grants |
+|------|---------|--------|
+| `pvpplus.admin` | op | All admin commands below |
+| `pvpplus.command.arena` | op | `/arena` |
+| `pvpplus.command.kit` | op | `/kit` |
+| `pvpplus.command.pvpsettings` | op | `/pvpsettings` |
+
+`/duel`, `/queue`, `/party`, `/leavefight` and `/spectate` need no permission. The old `permission.node` still works and grants `pvpplus.admin`.
 
 #### Hub Location
 

@@ -6,6 +6,7 @@ import net.tutla.pvpPlus.commandSystem.CommandSystem;
 import net.tutla.pvpPlus.config.PluginConfig;
 import net.tutla.pvpPlus.duel.DuelManager;
 import net.tutla.pvpPlus.fight.FightManager;
+import net.tutla.pvpPlus.fight.SnapshotManager;
 import net.tutla.pvpPlus.gui.GuiManager;
 import net.tutla.pvpPlus.kit.KitSerializer;
 import net.tutla.pvpPlus.arena.ArenaManager;
@@ -35,7 +36,8 @@ public final class PvpPlus extends JavaPlugin {
     private final PartyManager partyManager = new PartyManager();
     private final KitSerializer kitSerializer = new KitSerializer(getDataFolder(), getLogger());
     private final KitManager kitManager = new KitManager(kitSerializer);
-    private final FightManager fightManager = new FightManager(this, arenaManager, kitManager);
+    private final SnapshotManager snapshotManager = new SnapshotManager(getDataFolder(), getLogger());
+    private final FightManager fightManager = new FightManager(this, arenaManager, kitManager, snapshotManager);
     private final QueueManager queueManager = new QueueManager(fightManager, arenaManager);
     private final DuelManager duelManager = new DuelManager(this, fightManager, arenaManager);
 
@@ -91,6 +93,12 @@ public final class PvpPlus extends JavaPlugin {
 
             }
         }.runTaskTimer(this, 0L, 60*20); // every minute
+    }
+
+    @Override
+    public void onDisable() {
+        // Give everyone still in a fight their own items back before the server stops
+        if (pluginConfig != null) fightManager.shutdown();
     }
 
     @Override
