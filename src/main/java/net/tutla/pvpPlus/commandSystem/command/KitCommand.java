@@ -1,9 +1,10 @@
 package net.tutla.pvpPlus.commandSystem.command;
 
+import net.kyori.adventure.text.Component;
 import net.tutla.pvpPlus.commandSystem.*;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
@@ -54,84 +55,71 @@ public class KitCommand extends TutlaCommand {
     // Puts the admin into a session and switches them to creative
     private void runCreate(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit create <name>"));
+            ctx.send("error.usage", "usage", "/kit create <name>");
             return;
         }
         if (!kitManager.createKit(ctx.args[1])) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>A kit named <yellow>" + ctx.args[1] + "</yellow> already exists."));
+            ctx.send("error.already-exists", "type", Messages.get("words.kit"), "name", ctx.args[1]);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Kit <yellow>" + ctx.args[1] + "</yellow> created.\n" +
-                        "<gray>Fill your inventory then run <white>/kit save " + ctx.args[1] + "</white>."));
+        ctx.send("success.kit-created", "kit", ctx.args[1]);
     }
 
     private void runSave(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit save <name>"));
+            ctx.send("error.usage", "usage", "/kit save <name>");
             return;
         }
         if (!kitManager.saveKit(ctx.player, ctx.args[1])) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>No kit named <yellow>" + ctx.args[1] + "</yellow> found. " +
-                            "Create it first with <yellow>/kit create " + ctx.args[1] + "</yellow>."));
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", ctx.args[1]);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Kit <yellow>" + ctx.args[1] + "</yellow> saved!"));
+        ctx.send("success.kit-saved", "kit", ctx.args[1]);
     }
 
     // /kit load <name>
     // Shows the admin the kit's contents in chat and optionally applies it
     private void runLoad(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit load <name>"));
+            ctx.send("error.usage", "usage", "/kit load <name>");
             return;
         }
         Kit kit = kitManager.getKit(ctx.args[1]);
         if (kit == null) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>No kit named <yellow>" + ctx.args[1] + "</yellow> found."));
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", ctx.args[1]);
             return;
         }
         // Apply the kit directly to the admin so they can inspect it
         kitManager.applyKit(ctx.player, kit);
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Loaded kit <yellow>" + kit.getName() + "</yellow> into your inventory. " +
-                        "<gray>(" + (kit.isPlayerMade() ? "player kit" : "admin kit") + ")"));
+        ctx.send("success.kit-loaded", "kit", kit.getName(), "owner", ownerLabel(kit));
     }
 
     // /kit delete <name>
     private void runDelete(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit delete <name>"));
+            ctx.send("error.usage", "usage", "/kit delete <name>");
             return;
         }
         String name = ctx.args[1];
         // Try admin kit first, then player kit
         if (!kitManager.deleteKit(name, false) && !kitManager.deleteKit(name, true)) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>No kit named <yellow>" + name + "</yellow> found."));
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", name);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Kit <yellow>" + name + "</yellow> deleted."));
+        ctx.send("success.deleted", "type", Messages.get("words.kit"), "name", name);
     }
 
     // /kit list
     private void runList(CommandContext ctx) {
         var kits = kitManager.getAllKits();
         if (kits.isEmpty()) {
-            ctx.player.sendMessage(TextUtil.parse("<yellow>No kits configured yet."));
+            ctx.send("info.no-kits-configured");
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<green>--- Kits ---"));
+        ctx.send("kit.list-header");
         for (Kit k : kits) {
-            String type = k.isPlayerMade() ? "<gray>[player]" : "<aqua>[admin]";
-            ctx.player.sendMessage(TextUtil.parse(
-                    type + " </><white>" + k.getName() +
-                            "</white> <gray>| " + countItems(k) + " stacks"));
+            ctx.send("kit.list-entry",
+                    "owner", ownerLabel(k), "kit", k.getName(), "stacks", countItems(k));
         }
     }
 
@@ -139,63 +127,61 @@ public class KitCommand extends TutlaCommand {
     // Stub — you'll fill this in with custom configuration later
     private void runConfig(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit config <name>"));
+            ctx.send("error.usage", "usage", "/kit config <name>");
             return;
         }
         Kit kit = kitManager.getKit(ctx.args[1]);
         if (kit == null) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>No kit named <yellow>" + ctx.args[1] + "</yellow> found."));
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", ctx.args[1]);
             return;
         }
         // TODO: open config UI / display config options
-        ctx.player.sendMessage(TextUtil.parse(
-                "<yellow>Config for kit <white>" + kit.getName() +
-                        "</white> — not yet implemented."));
+        ctx.send("info.kit-config-unavailable", "kit", kit.getName());
     }
 
     // /kit icon <kit>
     private void runIcon(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit icon <name>"));
+            ctx.send("error.usage", "usage", "/kit icon <name>");
             return;
         }
         ItemStack held = ctx.player.getInventory().getItemInMainHand();
         if (held.getType().isAir()) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Hold an item to set as the kit icon."));
+            ctx.send("error.hold-item");
             return;
         }
         if (!kitManager.setIcon(ctx.player, ctx.args[1])) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>No kit named <yellow>" + ctx.args[1] + "</yellow> found."));
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", ctx.args[1]);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Icon for kit <yellow>" + ctx.args[1] + "</yellow> set to <white>" +
-                        held.getType().name().toLowerCase() + "</white>."));
+        ctx.send("success.kit-icon-set",
+                "kit", ctx.args[1], "item", held.getType().name().toLowerCase());
     }
 
     private void runRounds(CommandContext ctx) {
         if (ctx.args.length < 3) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /kit rounds <name> <number>"));
+            ctx.send("error.usage", "usage", "/kit rounds <name> <number>");
             return;
         }
         int rounds;
         try { rounds = Integer.parseInt(ctx.args[2]); }
         catch (NumberFormatException e) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Invalid number."));
+            ctx.send("error.invalid-value", "value", ctx.args[2], "expected", "1-99");
             return;
         }
         if (rounds < 1 || rounds > 99) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Rounds must be between 1 and 99."));
+            ctx.send("error.invalid-value", "value", ctx.args[2], "expected", "1-99");
             return;
         }
         if (!kitManager.setRounds(ctx.args[1], rounds)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Kit not found."));
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", ctx.args[1]);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Kit <yellow>" + ctx.args[1] + "</yellow> default rounds set to <white>" + rounds + "</white>."));
+        ctx.send("success.kit-rounds-set", "kit", ctx.args[1], "rounds", rounds);
+    }
+
+    private Component ownerLabel(Kit kit) {
+        return Messages.get(kit.isPlayerMade() ? "kit.owner-player" : "kit.owner-admin");
     }
 
     private int countItems(Kit kit) {

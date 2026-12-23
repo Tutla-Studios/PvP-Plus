@@ -7,7 +7,7 @@ import net.tutla.pvpPlus.commandSystem.CommandTabAutoComplete;
 import net.tutla.pvpPlus.commandSystem.TutlaCommand;
 import net.tutla.pvpPlus.config.ConfigSetting;
 import net.tutla.pvpPlus.config.PluginConfig;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +15,7 @@ import java.util.List;
 public class PvpSettingsCommand extends TutlaCommand {
 
     public PvpSettingsCommand() {
-        super("pvpsettings", "/pvpsettings <setting> <value>", "Configure plugin settings",
+        super("pvpsettings", "/pvpsettings <setting> <value> | /pvpsettings reload", "Configure plugin settings",
                 CommandSection.SETTINGS,
                 buildAutoComplete());
     }
@@ -36,6 +36,9 @@ public class PvpSettingsCommand extends TutlaCommand {
             );
         }
 
+        settingKeys.add("reload");
+        children.add(new CommandTabAutoComplete("reload", List.of(), ""));
+
         return new CommandTabAutoComplete("pvpsettings", children, "<values>")
                 .setValues(settingKeys);
     }
@@ -45,14 +48,19 @@ public class PvpSettingsCommand extends TutlaCommand {
         PluginConfig config = PvpPlus.getInstance().getPluginConfig();
 
         if (ctx.args.length == 0) {
-            ctx.player.sendMessage(TextUtil.parse("<gold>--- PvP Settings ---"));
+            ctx.send("settings.list-header");
             for (ConfigSetting setting : ConfigSetting.values()) {
-                ctx.player.sendMessage(TextUtil.parse(
-                        "<white>" + setting.key +
-                        " <dark_gray>(" + setting.type.name().toLowerCase() + ")" +
-                        " <gray>= <yellow>" + config.describe(setting) +
-                        "  <dark_gray>" + setting.description));
+                ctx.send("settings.list-entry",
+                        "setting", setting.key,
+                        "type", setting.type.name().toLowerCase(),
+                        "value", config.describe(setting),
+                        "description", Messages.get("settings.descriptions." + setting.key));
             }
+            return true;
+        }
+
+        if (ctx.args[0].equalsIgnoreCase("reload")) {
+            sendResult(ctx, config.load(), "success.config-reloaded");
             return true;
         }
 
@@ -60,7 +68,7 @@ public class PvpSettingsCommand extends TutlaCommand {
 
         ConfigSetting setting = ConfigSetting.fromKey(ctx.args[0]);
         if (setting == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Unknown setting: <yellow>" + ctx.args[0]));
+            ctx.send("error.not-found", "type", Messages.get("words.setting"), "name", ctx.args[0]);
             return true;
         }
 
@@ -74,33 +82,32 @@ public class PvpSettingsCommand extends TutlaCommand {
     private void handleLocation(CommandContext ctx, ConfigSetting setting, PluginConfig config) {
         switch (ctx.args[1].toLowerCase()) {
             case "here" -> {
-                config.setLocation(setting, ctx.player.getLocation());
-                ctx.player.sendMessage(TextUtil.parse(
-                        "<green>Set <yellow>" + setting.key + "</yellow> to " +
-                        String.format("<white>%.1f, %.1f, %.1f</white> in <white>%s</white>.",
-                                ctx.player.getLocation().getX(),
-                                ctx.player.getLocation().getY(),
-                                ctx.player.getLocation().getZ(),
-                                ctx.player.getWorld().getName())));
+                boolean saved = config.setLocation(setting, ctx.player.getLocation());
+                sendResult(ctx, saved, "success.setting-set",
+                        "setting", setting.key, "value", config.describe(setting));
             }
             case "clear" -> {
-                config.clearSetting(setting);
-                ctx.player.sendMessage(TextUtil.parse("<yellow>Cleared <white>" + setting.key + "</white>."));
+                boolean saved = config.clearSetting(setting);
+                sendResult(ctx, saved, "info.setting-cleared", "setting", setting.key);
             }
-            default -> ctx.player.sendMessage(TextUtil.parse(
-                    "<red>Use <yellow>here</yellow> to set to your position, or <yellow>clear</yellow> to unset."));
+            default -> ctx.send("error.invalid-value", "value", ctx.args[1], "expected", "here, clear");
         }
     }
 
     private void handleBoolean(CommandContext ctx, ConfigSetting setting, PluginConfig config) {
         String val = ctx.args[1].toLowerCase();
         if (!val.equals("true") && !val.equals("false")) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Use <yellow>true</yellow> or <yellow>false</yellow>."));
+            ctx.send("error.invalid-value", "value", ctx.args[1], "expected", "true, false");
             return;
         }
         boolean boolValue = val.equals("true");
-        config.setBoolean(setting, boolValue);
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Set <yellow>" + setting.key + "</yellow> to <white>" + boolValue + "</white>."));
+        boolean saved = config.setBoolean(setting, boolValue);
+        sendResult(ctx, saved, "success.setting-set",
+                "setting", setting.key, "value", config.describe(setting));
+    }
+
+    private void sendResult(CommandContext ctx, boolean saved, String path, Object... placeholders) {
+        if (saved) ctx.send(path, placeholders);
+        else ctx.send("error.config-failed");
     }
 }

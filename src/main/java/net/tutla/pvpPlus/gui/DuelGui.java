@@ -9,7 +9,7 @@ import net.tutla.pvpPlus.fight.FightType;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.party.Party;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -59,7 +59,7 @@ public class DuelGui {
     private static void openWith(Player player, DuelConfig config,
                                  DuelManager duelManager, KitManager kitManager) {
         Inventory inv = Bukkit.createInventory(null, 27,
-                TextUtil.parse("<gold>⚔ Configure Duel"));
+                Messages.get("gui.duel.title"));
 
         // Slot 11 — Kit selector
         inv.setItem(11, makeKitItem(config.kit()));
@@ -81,9 +81,9 @@ public class DuelGui {
         ItemStack item = kit != null && kit.hasIcon()
                 ? kit.getIcon().clone() : new ItemStack(Material.IRON_SWORD);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(TextUtil.parse("<aqua>Kit: <white>" +
-                (kit != null ? kit.getName() : "None")));
-        meta.lore(List.of(TextUtil.parse("<gray>Click to change")));
+        meta.displayName(Messages.get("gui.duel.kit",
+                "kit", kit != null ? kit.getName() : Messages.get("gui.duel.kit-none")));
+        meta.lore(Messages.getLines("gui.duel.kit-lore"));
         item.setItemMeta(meta);
         return item;
     }
@@ -91,11 +91,8 @@ public class DuelGui {
     private static ItemStack makeRoundsItem(int rounds) {
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(TextUtil.parse("<aqua>First to: <white>" + rounds));
-        meta.lore(List.of(
-                TextUtil.parse("<gray>Left click: <white>+1"),
-                TextUtil.parse("<gray>Right click: <white>-1")
-        ));
+        meta.displayName(Messages.get("gui.duel.rounds", "rounds", rounds));
+        meta.lore(Messages.getLines("gui.duel.rounds-lore"));
         item.setItemMeta(meta);
         return item;
     }
@@ -103,9 +100,9 @@ public class DuelGui {
     private static ItemStack makeArenaItem(Arena arena) {
         ItemStack item = new ItemStack(arena != null ? Material.GRASS_BLOCK : Material.COMPASS);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(TextUtil.parse("<aqua>Arena: <white>" +
-                (arena != null ? arena.getName() : "Auto")));
-        meta.lore(List.of(TextUtil.parse("<gray>Click to change")));
+        meta.displayName(Messages.get("gui.duel.arena",
+                "arena", arena != null ? arena.getName() : Messages.get("gui.duel.arena-auto")));
+        meta.lore(Messages.getLines("gui.duel.arena-lore"));
         item.setItemMeta(meta);
         return item;
     }
@@ -115,14 +112,12 @@ public class DuelGui {
                 (config.target() != null || config.prebuiltTeams() != null);
         ItemStack item = new ItemStack(ready ? Material.LIME_CONCRETE : Material.RED_CONCRETE);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(TextUtil.parse(ready ? "<green>Start Fight!" : "<red>No kit selected"));
+        meta.displayName(Messages.get(ready ? "gui.duel.start" : "gui.duel.start-no-kit"));
         if (config.prebuiltTeams() != null) {
-            meta.lore(List.of(
-                    TextUtil.parse("<gray>Teams: <white>" + config.prebuiltTeams().size()),
-                    TextUtil.parse("<gray>Type: <white>" + config.prebuiltType().name())
-            ));
+            meta.lore(Messages.getLines("gui.duel.start-lore-teams",
+                    "count", config.prebuiltTeams().size(), "type", config.prebuiltType().name()));
         } else if (config.target() != null) {
-            meta.lore(List.of(TextUtil.parse("<gray>To: <white>" + config.target().getName())));
+            meta.lore(Messages.getLines("gui.duel.start-lore-player", "player", config.target().getName()));
         }
         item.setItemMeta(meta);
         return item;
@@ -171,7 +166,7 @@ public class DuelGui {
                                 : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
 
                         if (arena == null) {
-                            player.sendMessage(TextUtil.parse("<red>No arenas available."));
+                            Messages.send(player, "error.no-arena");
                             return;
                         }
 
@@ -181,10 +176,9 @@ public class DuelGui {
                                 arena, config.kit(), config.rounds());
 
                         if (started) {
-                            player.sendMessage(TextUtil.parse("<green>Fight started!"));
+                            Messages.send(player, "success.fight-started");
                         } else {
-                            player.sendMessage(TextUtil.parse(
-                                    "<red>Could not start — someone may already be in a fight."));
+                            Messages.send(player, "error.fight-start-failed");
                         }
                         return;
                     }
@@ -192,7 +186,7 @@ public class DuelGui {
                     if (config.enemyIsTeam()) {
                         Party myParty = PvpPlus.getInstance().getPartyManager().getParty(player);
                         if (myParty == null) {
-                            player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+                            Messages.send(player, "error.not-in-party");
                             return;
                         }
 
@@ -201,7 +195,7 @@ public class DuelGui {
                                 : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
 
                         if (arena == null) {
-                            player.sendMessage(TextUtil.parse("<red>No arenas available."));
+                            Messages.send(player, "error.no-arena");
                             return;
                         }
 
@@ -218,20 +212,20 @@ public class DuelGui {
                             case SENT -> {
                                 Party challenged = PvpPlus.getInstance().getPartyManager().getParty(config.target());
                                 PvpPlus.getInstance().getPartyManager().broadcastToParty(challenged,
-                                        "<yellow>" + player.getName() + "'s party challenged you to a duel!\n" +
-                                                "<gray>Kit: <white>" + config.kit().getName() +
-                                                " <gray>| Rounds: <white>" + config.rounds() + "\n" +
-                                                "<gray>Leader: use <white>/party duel accept</white> or <white>/party duel deny</white>.");
-                                player.sendMessage(TextUtil.parse("<green>Party duel challenge sent!"));
+                                        "party.duel-received",
+                                        "player", player.getName(),
+                                        "kit", config.kit().getName(),
+                                        "rounds", config.rounds());
+                                Messages.send(player, "success.party-duel-sent");
                             }
                             case NOT_IN_PARTY ->
-                                    player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+                                    Messages.send(player, "error.not-in-party");
                             case NOT_LEADER ->
-                                    player.sendMessage(TextUtil.parse("<red>Only the party leader can send challenges."));
+                                    Messages.send(player, "error.leader-only");
                             case TARGET_NOT_FOUND ->
-                                    player.sendMessage(TextUtil.parse("<red>Target party leader not found."));
+                                    Messages.send(player, "error.target-not-in-party");
                             case ALREADY_PENDING ->
-                                    player.sendMessage(TextUtil.parse("<red>That party already has a pending challenge."));
+                                    Messages.send(player, "error.already-pending", "type", Messages.get("words.party-duel"));
                         }
                         return;
                     } else {
@@ -240,27 +234,24 @@ public class DuelGui {
                         var result = duelManager.sendDuel(player, target, config.kit(), config.arena(), config.rounds());
                         switch (result) {
                             case SENT -> {
-                                player.sendMessage(TextUtil.parse(
-                                        "<green>Duel request sent to <yellow>" + target.getName() + "</yellow>. " +
-                                                "<gray>(30s to accept)"));
-                                target.sendMessage(TextUtil.parse(
-                                        "<yellow>" + player.getName() + " <green>challenged you to a duel!\n" +
-                                                "<gray>Kit: <white>" + config.kit().getName() +
-                                                " <gray>| Rounds: <white>" + config.rounds() + "\n" +
-                                                "<gray>Use <white>/duel accept</white> or <white>/duel deny</white>."));
+                                Messages.send(player, "success.duel-sent", "player", target.getName());
+                                Messages.send(target, "duel.received",
+                                        "player", player.getName(),
+                                        "kit", config.kit().getName(),
+                                        "rounds", config.rounds());
                             }
                             case SELF_DUEL ->
-                                    player.sendMessage(TextUtil.parse("<red>You can't duel yourself."));
+                                    Messages.send(player, "error.self-target");
                             case TARGET_BUSY ->
-                                    player.sendMessage(TextUtil.parse("<red>That player is already in a fight."));
+                                    Messages.send(player, "error.target-in-fight");
                             case SENDER_BUSY ->
-                                    player.sendMessage(TextUtil.parse("<red>You are already in a fight."));
+                                    Messages.send(player, "error.in-fight");
                             case REQUESTS_DISABLED ->
-                                    player.sendMessage(TextUtil.parse("<red>That player has duel requests disabled."));
+                                    Messages.send(player, "error.duels-disabled");
                             case ALREADY_PENDING ->
-                                    player.sendMessage(TextUtil.parse("<red>That player already has a pending duel request."));
+                                    Messages.send(player, "error.already-pending", "type", Messages.get("words.duel"));
                             case NO_ARENA ->
-                                    player.sendMessage(TextUtil.parse("<red>No arenas are available right now."));
+                                    Messages.send(player, "error.no-arena");
                         }
                     }
                 }

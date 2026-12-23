@@ -11,7 +11,7 @@ import net.tutla.pvpPlus.gui.DuelGui;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.party.Party;
 import net.tutla.pvpPlus.party.PartyManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -82,50 +82,46 @@ public class PartyCommand extends TutlaCommand {
 
     private void runCreate(CommandContext ctx) {
         if (partyManager.isInParty(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You're already in a party."));
+            ctx.send("error.already-in-party");
             return;
         }
         Party party = partyManager.createParty(ctx.player);
         if (party == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Could not create party."));
+            ctx.send("error.already-in-party");
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Party created! Invite players with <yellow>/party invite <player></yellow>."));
+        ctx.send("success.party-created");
     }
 
     private void runInvite(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /party invite <player>"));
+            ctx.send("error.usage", "usage", "/party invite <player>");
             return;
         }
         Player target = Bukkit.getPlayer(ctx.args[1]);
         if (target == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Player not found."));
+            ctx.send("error.not-found", "type", Messages.get("words.player"), "name", ctx.args[1]);
             return;
         }
         switch (partyManager.invite(ctx.player, target)) {
             case SENT -> {
-                ctx.player.sendMessage(TextUtil.parse(
-                        "<green>Invite sent to <yellow>" + target.getName() + "</yellow>."));
-                target.sendMessage(TextUtil.parse(
-                        "<green>" + ctx.player.getName() + " has invited you to their party!\n" +
-                                "<gray>Use <white>/party accept</white> or <white>/party deny</white>."));
+                ctx.send("success.party-invite-sent", "player", target.getName());
+                Messages.send(target, "party.invited", "player", ctx.player.getName());
             }
             case NOT_LEADER ->
-                    ctx.player.sendMessage(TextUtil.parse("<red>Only the party leader can invite players."));
+                    ctx.send("error.leader-only");
             case TARGET_IN_PARTY ->
-                    ctx.player.sendMessage(TextUtil.parse("<red>That player is already in a party."));
+                    ctx.send("error.target-in-party");
             case ALREADY_INVITED ->
-                    ctx.player.sendMessage(TextUtil.parse("<red>That player already has a pending invite."));
+                    ctx.send("error.already-pending", "type", Messages.get("words.party-invite"));
             case ALREADY_IN_PARTY ->
-                    ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+                    ctx.send("error.not-in-party");
         }
     }
 
     private void runAccept(CommandContext ctx) {
         if (!partyManager.hasPendingInvite(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You have no pending party invite."));
+            ctx.send("error.no-pending", "type", Messages.get("words.party-invite"));
             return;
         }
         partyManager.acceptInvite(ctx.player);
@@ -139,86 +135,81 @@ public class PartyCommand extends TutlaCommand {
             return;
         }
         if (!partyManager.hasPendingInvite(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You have no pending party invite."));
+            ctx.send("error.no-pending", "type", Messages.get("words.party-invite"));
             return;
         }
         partyManager.denyInvite(ctx.player);
-        ctx.player.sendMessage(TextUtil.parse("<yellow>Party invite denied."));
+        ctx.send("info.request-denied", "type", Messages.get("words.party-invite"));
     }
 
     private void runLeave(CommandContext ctx) {
         Party party = partyManager.getParty(ctx.player);
         if (party == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+            ctx.send("error.not-in-party");
             return;
         }
         if (party.isLeader(ctx.player.getUniqueId())) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>You are the leader. Use <yellow>/party disband</yellow> instead."));
+            ctx.send("error.leader-cannot-leave");
             return;
         }
         partyManager.leaveParty(ctx.player);
-        ctx.player.sendMessage(TextUtil.parse("<yellow>You left the party."));
+        ctx.send("info.party-left");
     }
 
     private void runKick(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /party kick <player>"));
+            ctx.send("error.usage", "usage", "/party kick <player>");
             return;
         }
         Player target = Bukkit.getPlayer(ctx.args[1]);
         if (target == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Player not found."));
+            ctx.send("error.not-found", "type", Messages.get("words.player"), "name", ctx.args[1]);
             return;
         }
         if (!partyManager.kickMember(ctx.player, target)) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>Could not kick that player. Are you the leader and is that player in your party?"));
+            ctx.send("error.cannot-kick");
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<yellow>Kicked <white>" + target.getName() + "</white> from the party."));
+        ctx.send("info.party-kicked", "player", target.getName());
     }
 
     private void runDisband(CommandContext ctx) {
         if (!partyManager.disbandParty(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>You are not a party leader."));
+            ctx.send("error.leader-only");
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<yellow>Party disbanded."));
+        ctx.send("info.party-disbanded");
     }
 
     private void runList(CommandContext ctx) {
         Party party = partyManager.getParty(ctx.player);
         if (party == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+            ctx.send("error.not-in-party");
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<dark_aqua>--- Party Members ---"));
+        ctx.send("party.list-header");
         for (java.util.UUID uuid : party.getMembers()) {
             Player member = Bukkit.getPlayer(uuid);
             String name  = member != null ? member.getName() : uuid.toString();
-            String role  = party.isLeader(uuid) ? " <gold>[Leader]" : "";
-            String online = member != null ? "<green>●" : "<gray>●";
-            ctx.player.sendMessage(TextUtil.parse(online + " <white>" + name + role));
+            ctx.send(party.isLeader(uuid) ? "party.list-leader" : "party.list-member",
+                    "status", Messages.get(member != null ? "party.status-online" : "party.status-offline"),
+                    "player", name);
         }
     }
 
     private void runChat(CommandContext ctx) {
         if (!partyManager.isInParty(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+            ctx.send("error.not-in-party");
             return;
         }
         partyManager.togglePartyChat(ctx.player);
         boolean active = partyManager.hasPartyChatActive(ctx.player);
-        ctx.player.sendMessage(TextUtil.parse(
-                "<dark_aqua>Party chat " + (active ? "<green>enabled" : "<gray>disabled") + "<dark_aqua>."));
+        ctx.send(active ? "party.chat-enabled" : "party.chat-disabled");
     }
 
     private void runDuel(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /party duel <leader name>"));
+            ctx.send("error.usage", "usage", "/party duel <leader name>");
             return;
         }
         if (ctx.args[1].equalsIgnoreCase("accept")) { runDuelAccept(ctx); return; }
@@ -226,21 +217,21 @@ public class PartyCommand extends TutlaCommand {
 
         Party myParty = partyManager.getParty(ctx.player);
         if (myParty == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+            ctx.send("error.not-in-party");
             return;
         }
         if (!myParty.isLeader(ctx.player.getUniqueId())) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Only the leader can send challenges."));
+            ctx.send("error.leader-only");
             return;
         }
 
         Player targetLeader = Bukkit.getPlayer(ctx.args[1]);
         if (targetLeader == null || partyManager.getParty(targetLeader) == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>That player is not in a party."));
+            ctx.send("error.target-not-in-party");
             return;
         }
         if (targetLeader.equals(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You cannot challenge your own party."));
+            ctx.send("error.self-target");
             return;
         }
 
@@ -256,30 +247,31 @@ public class PartyCommand extends TutlaCommand {
     private void runDuelAccept(CommandContext ctx) {
         PartyManager.PartyDuelRequest req = partyManager.acceptDuel(ctx.player);
         if (req == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No pending party duel to accept."));
+            ctx.send("error.no-pending", "type", Messages.get("words.party-duel"));
             return;
         }
 
         Party challenged = partyManager.getParty(ctx.player);
         Party challenger = req.challenger();
 
-        partyManager.broadcastToParty(challenger, "<green>Party duel accepted! Get ready.");
-        partyManager.broadcastToParty(challenged, "<green>Party duel accepted! Get ready.");
+        partyManager.broadcastToParty(challenger, "party.duel-accepted");
+        partyManager.broadcastToParty(challenged, "party.duel-accepted");
 
         Arena arena = req.arena() != null
                 ? req.arena()
                 : arenaManager.getAvailableArena().orElse(null);
 
         if (arena == null) {
-            partyManager.broadcastToParty(challenger, "<red>No arenas available — fight cancelled.");
-            partyManager.broadcastToParty(challenged, "<red>No arenas available — fight cancelled.");
+            partyManager.broadcastToParty(challenger, "error.no-arena");
+            partyManager.broadcastToParty(challenged, "error.no-arena");
             return;
         }
 
         List<FightTeam> teams = List.of(
-                new FightTeam(Bukkit.getPlayer(challenger.getLeader()).getName() + "'s Party",
+                new FightTeam(Messages.getPlain("fight.team-party",
+                        "player", Bukkit.getPlayer(challenger.getLeader()).getName()),
                         new ArrayList<>(challenger.getMembers())),
-                new FightTeam(ctx.player.getName() + "'s Party",
+                new FightTeam(Messages.getPlain("fight.team-party", "player", ctx.player.getName()),
                         new ArrayList<>(challenged.getMembers()))
         );
 
@@ -287,31 +279,31 @@ public class PartyCommand extends TutlaCommand {
                 FightType.PARTY_DUEL, teams, arena, req.kit(), req.rounds());
 
         if (!started) {
-            partyManager.broadcastToParty(challenger, "<red>Could not start fight — someone may already be in one.");
-            partyManager.broadcastToParty(challenged, "<red>Could not start fight — someone may already be in one.");
+            partyManager.broadcastToParty(challenger, "error.fight-start-failed");
+            partyManager.broadcastToParty(challenged, "error.fight-start-failed");
         }
     }
 
     private void runDuelDeny(CommandContext ctx) {
         if (!partyManager.denyDuel(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No pending party duel to deny."));
+            ctx.send("error.no-pending", "type", Messages.get("words.party-duel"));
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<yellow>Party duel denied."));
+        ctx.send("info.request-denied", "type", Messages.get("words.party-duel"));
     }
 
     private void runSplit(CommandContext ctx) {
         Party party = partyManager.getParty(ctx.player);
         if (party == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+            ctx.send("error.not-in-party");
             return;
         }
         if (!party.isLeader(ctx.player.getUniqueId())) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Only the leader can start a split fight."));
+            ctx.send("error.leader-only");
             return;
         }
         if (party.size() < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Need at least 2 members to split."));
+            ctx.send("error.not-enough-members", "count", 2);
             return;
         }
 
@@ -320,8 +312,8 @@ public class PartyCommand extends TutlaCommand {
         int half = members.size() / 2;
 
         List<FightTeam> teams = List.of(
-                new FightTeam("Team Red",  new ArrayList<>(members.subList(0, half))),
-                new FightTeam("Team Blue", new ArrayList<>(members.subList(half, members.size())))
+                new FightTeam(Messages.getPlain("fight.team-red"),  new ArrayList<>(members.subList(0, half))),
+                new FightTeam(Messages.getPlain("fight.team-blue"), new ArrayList<>(members.subList(half, members.size())))
         );
 
         DuelGui.openForTeams(ctx.player,
@@ -332,15 +324,15 @@ public class PartyCommand extends TutlaCommand {
     private void runFfa(CommandContext ctx) {
         Party party = partyManager.getParty(ctx.player);
         if (party == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>You are not in a party."));
+            ctx.send("error.not-in-party");
             return;
         }
         if (!party.isLeader(ctx.player.getUniqueId())) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Only the leader can start an FFA."));
+            ctx.send("error.leader-only");
             return;
         }
         if (party.size() < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Need at least 2 members for an FFA."));
+            ctx.send("error.not-enough-members", "count", 2);
             return;
         }
 

@@ -4,7 +4,6 @@ import net.tutla.pvpPlus.commandSystem.*;
 import net.tutla.pvpPlus.gui.QueueGui;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.queue.QueueManager;
-import net.tutla.pvpPlus.util.TextUtil;
 import java.util.List;
 
 public class QueueCommand extends TutlaCommand {

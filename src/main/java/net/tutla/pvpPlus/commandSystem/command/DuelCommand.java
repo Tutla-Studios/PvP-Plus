@@ -5,7 +5,7 @@ import net.tutla.pvpPlus.duel.DuelManager;
 import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.gui.DuelGui;
 import net.tutla.pvpPlus.kit.KitManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -49,7 +49,7 @@ public class DuelCommand extends TutlaCommand {
     private void runChallenge(CommandContext ctx) {
         Player target = Bukkit.getPlayer(ctx.args[0]);
         if (target == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Player not found."));
+            ctx.send("error.not-found", "type", Messages.get("words.player"), "name", ctx.args[0]);
             return;
         }
         DuelGui.open(ctx.player, duelManager, kitManager, target, false);
@@ -58,27 +58,26 @@ public class DuelCommand extends TutlaCommand {
 
     private void runAccept(CommandContext ctx) {
         if (!duelManager.hasPendingRequest(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No pending duel request."));
+            ctx.send("error.no-pending", "type", Messages.get("words.duel"));
             return;
         }
         if (!duelManager.acceptDuel(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Could not start duel — arena may be unavailable."));
+            ctx.send("error.fight-start-failed");
             return;
         }
     }
 
     private void runDeny(CommandContext ctx) {
         if (!duelManager.denyDuel(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No pending duel request to deny."));
+            ctx.send("error.no-pending", "type", Messages.get("words.duel"));
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<yellow>Duel request denied."));
+        ctx.send("info.request-denied", "type", Messages.get("words.duel"));
     }
 
 
     private void runToggle(CommandContext ctx) {
         boolean nowEnabled = duelManager.toggleDuelRequests(ctx.player);
-        ctx.player.sendMessage(TextUtil.parse(
-                "<yellow>Duel requests " + (nowEnabled ? "<green>enabled" : "<red>disabled") + "<yellow>."));
+        ctx.send(nowEnabled ? "info.duel-requests-enabled" : "info.duel-requests-disabled");
     }
 }

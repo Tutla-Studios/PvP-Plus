@@ -176,6 +176,7 @@ Admins can configure the plugin in-game without editing files. All settings are 
 ```
 /pvpsettings                          List all settings and their current values
 /pvpsettings <setting> <value>        Change a setting
+/pvpsettings reload                   Reload config.yml after editing it by hand
 ```
 
 Autocomplete is context-aware per setting type:
@@ -194,6 +195,20 @@ Autocomplete is context-aware per setting type:
 /pvpsettings hub_location here      Set hub to your current position
 /pvpsettings hub_location clear     Unset — players fall back to above the arena corner
 ```
+
+### Messages
+
+Every message players see is in the `messages` section of `config.yml`, written in [MiniMessage](https://docs.papermc.io/adventure/minimessage/format/).
+
+- Commands share general errors such as `not-found`, `usage` and `leader-only`, with the details filled in through placeholders like `<type>` and `<name>`.
+- `messages.formats` wraps all errors, successes and infos, so one line restyles all of them.
+- Set a chat message to `""` to turn it off, or use a list for several lines.
+
+### Config updates
+
+On startup, `config.yml` is compared with the one in the jar. New lines are added, unused ones are removed, and your values are kept. The old file is copied to `config-backups/` first. Comments you added yourself are not carried over.
+
+For developers: add or delete a line by editing `src/main/resources/config.yml`. Renaming a line or resetting it to a new default needs a step in `ConfigMigrations`.
 
 ---
 

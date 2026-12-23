@@ -6,8 +6,9 @@ import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.config.ConfigSetting;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -128,14 +129,14 @@ public class FightManager {
             public void run() {
                 if (count > 0) {
                     broadcastTitle(fight,
-                            "<red>" + count,
-                            "<gray>Round " + fight.getCurrentRound(),
-                            0, 25, 5);
+                            "fight.countdown-title", "fight.countdown-subtitle",
+                            0, 25, 5,
+                            "seconds", count, "round", fight.getCurrentRound());
                     broadcastSound(fight, Sound.UI_BUTTON_CLICK);
                     count--;
                 } else {
                     // Unfreeze
-                    broadcastTitle(fight, "<green>FIGHT!", "", 0, 20, 10);
+                    broadcastTitle(fight, "fight.start-title", "fight.start-subtitle", 0, 20, 10);
                     broadcastSound(fight, Sound.ENTITY_ENDER_DRAGON_GROWL);
                     for (UUID uuid : fight.getAllParticipants()) {
                         Player p = Bukkit.getPlayer(uuid);
@@ -163,10 +164,10 @@ public class FightManager {
 
         if (killer != null) {
             fight.logKill(killer.getUniqueId(), killed.getUniqueId());
-            killer.sendMessage(TextUtil.parse("<red>You killed <white>" + killed.getName() + "</white>!"));
+            Messages.send(killer, "fight.kill", "player", killed.getName());
         }
 
-        killed.sendMessage(TextUtil.parse("<red>You were eliminated this round."));
+        Messages.send(killed, "fight.eliminated");
         killed.setGameMode(GameMode.SPECTATOR);
         updateScoreboard(fight);
 
@@ -203,9 +204,9 @@ public class FightManager {
         updateScoreboard(fight);
 
         broadcastTitle(fight,
-                "<gold>" + winner.getName() + " wins the round!",
-                "<gray>Score: " + getScoreLine(fight),
-                0, 40, 10);
+                "fight.round-won-title", "fight.round-won-subtitle",
+                0, 40, 10,
+                "team", winner.getName(), "scores", getScoreLine(fight));
 
         if (winner.getRoundWins() >= fight.getTotalRounds()) {
             fight.setActiveTask(new BukkitRunnable() {
@@ -274,9 +275,9 @@ public class FightManager {
         fight.cancelActiveTask();
 
         broadcastTitle(fight,
-                "<gold>⚔ " + winner.getName() + " wins!",
-                "<gray>" + getScoreLine(fight),
-                0, 60, 20);
+                "fight.won-title", "fight.won-subtitle",
+                0, 60, 20,
+                "team", winner.getName(), "scores", getScoreLine(fight));
 
         // Print fight summary to all participants
         sendFightSummary(fight, winner);
@@ -330,8 +331,7 @@ public class FightManager {
         spectator.setGameMode(GameMode.SPECTATOR);
         spectator.teleport(target.getLocation());
         showScoreboard(fight, spectator);
-        spectator.sendMessage(TextUtil.parse(
-                "<gray>Spectating fight. Use <white>/leavefight</white> to exit."));
+        Messages.send(spectator, "info.spectating");
         return true;
     }
 
@@ -373,25 +373,27 @@ public class FightManager {
 
         Objective obj = sb.registerNewObjective(
                 "fight", Criteria.DUMMY,
-                TextUtil.parse("<gold><bold>⚔ Fight</bold>"));
+                Messages.get("scoreboard.title"));
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         int line = fight.getTeams().size() + 2;
-        setScore(obj, " ", line--);
-        setScore(obj, "§eRound §f" + fight.getCurrentRound() + "§7 §(FT" + fight.getTotalRounds()+")", line--);
-        setScore(obj, " §r", line--);
+        setScore(obj, Component.empty(), line--);
+        setScore(obj, Messages.get("scoreboard.round",
+                "round", fight.getCurrentRound(), "rounds", fight.getTotalRounds()), line--);
+        setScore(obj, Component.empty(), line--);
 
         for (FightTeam team : fight.getTeams()) {
-            String wins = "§a" + team.getRoundWins();
-            setScore(obj, "§f" + team.getName() + " §7- " + wins, line--);
+            setScore(obj, Messages.get("scoreboard.team",
+                    "team", team.getName(), "wins", team.getRoundWins()), line--);
         }
 
         player.setScoreboard(sb);
     }
 
-    private void setScore(Objective obj, String text, int score) {
-        Score s = obj.getScore(text);
+    private void setScore(Objective obj, Component text, int score) {
+        Score s = obj.getScore("line" + score); // entry name must be unique, customName is what's shown
         s.setScore(score);
+        s.customName(text);
     }
 
     private void removeScoreboard(Player player) {
@@ -403,27 +405,24 @@ public class FightManager {
     // -------------------------------------------------------------------------
 
     private void sendFightSummary(Fight fight, FightTeam winner) {
-        broadcastToFight(fight, "<gold>━━━━━━ Fight Summary ━━━━━━");
-        broadcastToFight(fight, "<green>Winner: <white>" + winner.getName());
-        broadcastToFight(fight, "<gray>Score: " + getScoreLine(fight));
-        broadcastToFight(fight, " ");
+        broadcastToFight(fight, "fight.summary-header",
+                "team", winner.getName(), "scores", getScoreLine(fight));
 
-        // Kill log
-        broadcastToFight(fight, "<yellow>Kills:");
         fight.getKillLog().forEach((killerUuid, killed) -> {
             String killerName = getPlayerName(killerUuid);
             String kills = killed.stream()
                     .map(this::getPlayerName)
                     .collect(Collectors.joining(", "));
-            broadcastToFight(fight, "  <white>" + killerName + " <gray>→ <red>" + kills);
+            broadcastToFight(fight, "fight.summary-kill", "player", killerName, "victims", kills);
         });
-        broadcastToFight(fight, "<gold>━━━━━━━━━━━━━━━━━━━━━━━━━");
+        broadcastToFight(fight, "fight.summary-footer");
     }
 
-    private String getScoreLine(Fight fight) {
-        return fight.getTeams().stream()
-                .map(t -> t.getName() + ": " + t.getRoundWins())
-                .collect(Collectors.joining(" | "));
+    private Component getScoreLine(Fight fight) {
+        List<Component> scores = fight.getTeams().stream()
+                .map(t -> Messages.get("fight.score-entry", "team", t.getName(), "wins", t.getRoundWins()))
+                .toList();
+        return Component.join(JoinConfiguration.separator(Messages.get("fight.score-separator")), scores);
     }
 
     private String getPlayerName(UUID uuid) {
@@ -447,10 +446,11 @@ public class FightManager {
     // Broadcast helpers
     // -------------------------------------------------------------------------
 
-    private void broadcastTitle(Fight fight, String title, String subtitle, int in, int stay, int out) {
+    private void broadcastTitle(Fight fight, String title, String subtitle, int in, int stay, int out,
+                                Object... placeholders) {
         Title t = Title.title(
-                TextUtil.parse(title),
-                TextUtil.parse(subtitle),
+                Messages.get(title, placeholders),
+                Messages.get(subtitle, placeholders),
                 Title.Times.times(
                         Duration.ofMillis(in * 50L),
                         Duration.ofMillis(stay * 50L),
@@ -474,8 +474,9 @@ public class FightManager {
         }
     }
 
-    private void broadcastToFight(Fight fight, String miniMessage) {
-        Component msg = TextUtil.parse(miniMessage);
+    private void broadcastToFight(Fight fight, String path, Object... placeholders) {
+        if (Messages.isDisabled(path)) return;
+        Component msg = Messages.get(path, placeholders);
         for (UUID uuid : fight.getAllParticipants()) {
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) p.sendMessage(msg);

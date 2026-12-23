@@ -71,7 +71,6 @@ public final class PvpPlus extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        saveDefaultConfig();
         pluginConfig = new PluginConfig(this);
 
         kitManager.loadAll();

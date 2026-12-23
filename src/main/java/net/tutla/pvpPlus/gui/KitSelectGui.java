@@ -2,7 +2,7 @@ package net.tutla.pvpPlus.gui;
 
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -25,7 +25,7 @@ public class KitSelectGui {
         page = Math.max(0, Math.min(page, totalPages - 1));
 
         Inventory inv = Bukkit.createInventory(null, 54,
-                TextUtil.parse("<dark_aqua>Select Kit <gray>(Page " + (page + 1) + "/" + totalPages + ")"));
+                Messages.get("gui.kit-select.title", "page", page + 1, "pages", totalPages));
 
         int start = page * PAGE_SIZE;
         for (int i = 0; i < PAGE_SIZE && (start + i) < kits.size(); i++) {
@@ -34,32 +34,29 @@ public class KitSelectGui {
                     ? kit.getIcon().clone()
                     : new ItemStack(Material.IRON_SWORD);
             ItemMeta meta = icon.getItemMeta();
-            meta.displayName(TextUtil.parse("<yellow>" + kit.getName()));
-            meta.lore(List.of(
-                    TextUtil.parse("<gray>Rounds: <white>" + kit.getDefaultRounds()),
-                    TextUtil.parse("<gray>Click to select")
-            ));
+            meta.displayName(Messages.get("gui.kit-select.name", "kit", kit.getName()));
+            meta.lore(Messages.getLines("gui.kit-select.lore", "rounds", kit.getDefaultRounds()));
             icon.setItemMeta(meta);
             inv.setItem(i, icon);
         }
 
         // Navigation row (row 6)
         if (page > 0) {
-            inv.setItem(45, makeNavItem(Material.ARROW, "<green>← Previous Page"));
+            inv.setItem(45, makeNavItem(Material.ARROW, "gui.previous"));
         }
         if (page < totalPages - 1) {
-            inv.setItem(53, makeNavItem(Material.ARROW, "<green>Next Page →"));
+            inv.setItem(53, makeNavItem(Material.ARROW, "gui.next"));
         }
-        inv.setItem(49, makeNavItem(Material.BARRIER, "<red>Close"));
+        inv.setItem(49, makeNavItem(Material.BARRIER, "gui.close"));
 
         player.openInventory(inv);
         GuiManager.register(player, new KitSelectGuiHandler(kits, page, totalPages, kitManager, onSelect));
     }
 
-    private static ItemStack makeNavItem(Material mat, String name) {
+    private static ItemStack makeNavItem(Material mat, String namePath) {
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(TextUtil.parse(name));
+        meta.displayName(Messages.get(namePath));
         item.setItemMeta(meta);
         return item;
     }

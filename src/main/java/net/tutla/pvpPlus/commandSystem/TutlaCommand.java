@@ -1,6 +1,6 @@
 package net.tutla.pvpPlus.commandSystem;
 
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.entity.Player;
 
 public abstract class TutlaCommand {
@@ -30,7 +30,7 @@ public abstract class TutlaCommand {
     public abstract boolean run(CommandContext params);
 
     public void help(Player player){
-        player.sendMessage(TextUtil.parse("<red>Incorrect Usage</red>, Correct Usage is: ").append(TextUtil.parse(help)));
+        Messages.send(player, "error.usage", "usage", help);
     }
     public String getHelpString(){
         return help;

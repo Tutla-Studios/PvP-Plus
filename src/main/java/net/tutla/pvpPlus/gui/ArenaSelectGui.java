@@ -2,7 +2,7 @@ package net.tutla.pvpPlus.gui;
 
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.arena.ArenaManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -25,7 +25,7 @@ public class ArenaSelectGui {
         page = Math.max(0, Math.min(page, totalPages - 1));
 
         Inventory inv = Bukkit.createInventory(null, 54,
-                TextUtil.parse("<dark_aqua>Select Arena <gray>(Page " + (page + 1) + "/" + totalPages + ")"));
+                Messages.get("gui.arena-select.title", "page", page + 1, "pages", totalPages));
 
         int start = page * PAGE_SIZE;
         for (int i = 0; i < PAGE_SIZE && (start + i) < arenas.size(); i++) {
@@ -34,32 +34,29 @@ public class ArenaSelectGui {
             Material mat = available ? Material.GRASS_BLOCK : Material.BEDROCK;
             ItemStack icon = new ItemStack(mat);
             ItemMeta meta = icon.getItemMeta();
-            meta.displayName(TextUtil.parse(
-                    (available ? "<green>" : "<red>") + arena.getName()));
-            meta.lore(List.of(
-                    TextUtil.parse(available ? "<gray>Available" : "<red>Currently in use"),
-                    TextUtil.parse("<gray>Spawns: T1=" + arena.getTeam1Spawns().size() +
-                            " T2=" + arena.getTeam2Spawns().size()),
-                    available
-                            ? TextUtil.parse("<yellow>Click to select")
-                            : TextUtil.parse("<dark_gray>Unavailable")
-            ));
+            meta.displayName(Messages.get(
+                    available ? "gui.arena-select.name-available" : "gui.arena-select.name-in-use",
+                    "arena", arena.getName()));
+            meta.lore(Messages.getLines(
+                    available ? "gui.arena-select.lore-available" : "gui.arena-select.lore-in-use",
+                    "spawns1", arena.getTeam1Spawns().size(),
+                    "spawns2", arena.getTeam2Spawns().size()));
             icon.setItemMeta(meta);
             inv.setItem(i, icon);
         }
 
-        if (page > 0) inv.setItem(45, makeItem(Material.ARROW, "<green>← Previous"));
-        if (page < totalPages - 1) inv.setItem(53, makeItem(Material.ARROW, "<green>Next →"));
-        inv.setItem(49, makeItem(Material.BARRIER, "<red>Close"));
+        if (page > 0) inv.setItem(45, makeItem(Material.ARROW, "gui.previous"));
+        if (page < totalPages - 1) inv.setItem(53, makeItem(Material.ARROW, "gui.next"));
+        inv.setItem(49, makeItem(Material.BARRIER, "gui.close"));
 
         player.openInventory(inv);
         GuiManager.register(player, new ArenaSelectGuiHandler(arenas, page, totalPages, arenaManager, onSelect));
     }
 
-    private static ItemStack makeItem(Material mat, String name) {
+    private static ItemStack makeItem(Material mat, String namePath) {
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(TextUtil.parse(name));
+        meta.displayName(Messages.get(namePath));
         item.setItemMeta(meta);
         return item;
     }

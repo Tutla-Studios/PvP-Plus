@@ -1,6 +1,8 @@
 package net.tutla.pvpPlus.party;
 
+import net.kyori.adventure.text.Component;
 import net.tutla.pvpPlus.arena.Arena;
+import net.tutla.pvpPlus.message.Messages;
 import net.tutla.pvpPlus.kit.Kit;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -38,8 +40,7 @@ public class PartyManager {
             playerParty.remove(uuid);
             Player member = Bukkit.getPlayer(uuid);
             if (member != null && !member.equals(leader)) {
-                member.sendMessage(net.tutla.pvpPlus.util.TextUtil.parse(
-                        "<red>The party has been disbanded by the leader."));
+                Messages.send(member, "party.disbanded-by-leader");
             }
         }
         // Clean up any pending invites pointing to this party
@@ -55,13 +56,12 @@ public class PartyManager {
         if (party == null || party.isLeader(player.getUniqueId())) return false; // leader must disband
         party.removeMember(player.getUniqueId());
         playerParty.remove(player.getUniqueId());
-        broadcastToParty(party, "<yellow>" + player.getName() + " has left the party.");
+        broadcastToParty(party, "party.member-left", "player", player.getName());
         // If only one person left, auto-disband
         if (party.size() == 1) {
             Player remaining = Bukkit.getPlayer(party.getMembers().iterator().next());
             if (remaining != null) {
-                remaining.sendMessage(net.tutla.pvpPlus.util.TextUtil.parse(
-                        "<yellow>You are the only member left. The party has been disbanded."));
+                Messages.send(remaining, "party.disbanded-empty");
             }
             playerParty.remove(party.getLeader());
         }
@@ -75,9 +75,8 @@ public class PartyManager {
         if (target.equals(leader)) return false;
         party.removeMember(target.getUniqueId());
         playerParty.remove(target.getUniqueId());
-        target.sendMessage(net.tutla.pvpPlus.util.TextUtil.parse(
-                "<red>You have been kicked from the party."));
-        broadcastToParty(party, "<yellow>" + target.getName() + " was kicked from the party.");
+        Messages.send(target, "party.you-were-kicked");
+        broadcastToParty(party, "party.member-kicked", "player", target.getName());
         return true;
     }
 
@@ -101,7 +100,7 @@ public class PartyManager {
         if (party == null) return false;
         party.addMember(player.getUniqueId());
         playerParty.put(player.getUniqueId(), party);
-        broadcastToParty(party, "<green>" + player.getName() + " has joined the party!");
+        broadcastToParty(party, "party.member-joined", "player", player.getName());
         return true;
     }
 
@@ -110,8 +109,8 @@ public class PartyManager {
         if (party == null) return false;
         Player leader = Bukkit.getPlayer(party.getLeader());
         if (leader != null) {
-            leader.sendMessage(net.tutla.pvpPlus.util.TextUtil.parse(
-                    "<yellow>" + player.getName() + " denied your party invite."));
+            Messages.send(leader, "info.request-denied-by",
+                    "player", player.getName(), "type", Messages.get("words.party-invite"));
         }
         return true;
     }
@@ -136,13 +135,13 @@ public class PartyManager {
         return party != null && party.hasPartyChat(player.getUniqueId());
     }
 
-    public void broadcastToParty(Party party, String miniMessage) {
-        for (UUID uuid : party.getMembers()) {
-            Player member = Bukkit.getPlayer(uuid);
-            if (member != null) {
-                member.sendMessage(net.tutla.pvpPlus.util.TextUtil.parse(
-                        "<dark_aqua>[Party] </dark_aqua>" + miniMessage));
-            }
+    /** Sends a message from the config to every online member, with the party prefix in front. */
+    public void broadcastToParty(Party party, String path, Object... placeholders) {
+        if (Messages.isDisabled(path)) return;
+        Component message = Component.textOfChildren(
+                Messages.get("party.prefix"), Messages.get(path, placeholders));
+        for (Player member : getOnlineMembers(party)) {
+            member.sendMessage(message);
         }
     }
 
@@ -180,8 +179,8 @@ public class PartyManager {
         if (request == null) return false;
         Player challengerLeader = Bukkit.getPlayer(request.challenger().getLeader());
         if (challengerLeader != null) {
-            challengerLeader.sendMessage(net.tutla.pvpPlus.util.TextUtil.parse(
-                    "<red>Your party duel was denied."));
+            Messages.send(challengerLeader, "info.request-denied-by",
+                    "player", leader.getName(), "type", Messages.get("words.party-duel"));
         }
         return true;
     }

@@ -1,5 +1,6 @@
 package net.tutla.pvpPlus.commandSystem;
 
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.command.Command;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -14,5 +15,10 @@ public class CommandContext {
         this.cmd = cmd;
         this.label = label;
         this.args = args;
+    }
+
+    /** Shorthand for {@link Messages#send} to the player running the command. */
+    public void send(String path, Object... placeholders) {
+        Messages.send(player, path, placeholders);
     }
 }

@@ -2,7 +2,7 @@ package net.tutla.pvpPlus.commandSystem.command;
 
 import net.tutla.pvpPlus.commandSystem.*;
 import net.tutla.pvpPlus.fight.FightManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import java.util.List;
@@ -23,12 +23,11 @@ public class SpectateCommand extends TutlaCommand {
         if (ctx.args.length == 0) return false;
         Player target = Bukkit.getPlayer(ctx.args[0]);
         if (target == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Player not found."));
+            ctx.send("error.not-found", "type", Messages.get("words.player"), "name", ctx.args[0]);
             return true;
         }
         if (!fightManager.addSpectator(ctx.player, target)) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>That player is not in a fight, or you are already in one."));
+            ctx.send("error.cannot-spectate");
         }
         return true;
     }

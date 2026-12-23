@@ -1,7 +1,271 @@
-# PvP Plugin Configuration
-# Use /pvpsettings to view and change settings in-game.
+# PvP+ configuration
+#
+# SETTINGS
+#   Use /pvpsettings to view and change settings in-game.
+#   After editing this file by hand, run /pvpsettings reload.
+#
+#   hub_location: players are sent here after a fight ends, they leave, or stop spectating.
+#     Set with: /pvpsettings hub_location here
+#     Clear with: /pvpsettings hub_location clear
+#     When not set, players teleport to just above the arena corner.
+#
+# UPDATES
+#   When the plugin updates, new lines are added to this file, lines that are no longer used are
+#   removed, and your own values are kept. The old file is copied to config-backups/ first.
+#   Your own comments are not carried over.
 
-# hub_location: players are sent here after a fight ends, they leave, or stop spectating.
-# Set with: /pvpsettings hub_location here
-# Clear with: /pvpsettings hub_location clear
-# When not set, players teleport to just above the arena corner.
+# Managed by the plugin, do not change.
+config-version: 1
+
+# Every message the plugin shows. Colours use MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
+#  - Words in <angle brackets> such as <player> or <kit> are filled in by the plugin.
+#  - Set a chat message to "" to turn it off.
+#  - Use a list to write a message on several lines.
+messages:
+  # Wrapped around every message in the section of the same name below.
+  # For example, change "error" here to restyle all errors at once.
+  formats:
+    error: "<red><message>"
+    success: "<green><message>"
+    info: "<yellow><message>"
+
+  # Used to fill in <type> in the messages below.
+  words:
+    arena: "arena"
+    kit: "kit"
+    player: "player"
+    setting: "setting"
+    duel: "duel request"
+    party-invite: "party invite"
+    party-duel: "party duel"
+
+  error:
+    # General errors, shared by all commands
+    usage: "Usage: <yellow><usage></yellow>"
+    not-found: "No <type> named <yellow><name></yellow> found."
+    already-exists: "That <type> already exists: <yellow><name></yellow>"
+    invalid-value: "Invalid value <yellow><value></yellow>, expected <yellow><expected></yellow>."
+    no-pending: "You have no pending <type>."
+    already-pending: "They already have a pending <type>."
+    self-target: "You can't do that to yourself."
+    config-failed: "Could not read or save config.yml. Check the console for details."
+    # Fights
+    no-arena: "No arenas are available right now."
+    fight-start-failed: "Could not start the fight. Someone may be offline or already in one."
+    in-fight: "You are already in a fight."
+    not-in-fight: "You are not in a fight or spectating."
+    target-in-fight: "That player is already in a fight."
+    cannot-spectate: "That player is not in a fight, or you are already in one."
+    duels-disabled: "That player has duel requests disabled."
+    already-in-queue: "You're already in a queue."
+    # Parties
+    not-in-party: "You are not in a party."
+    already-in-party: "You're already in a party."
+    target-not-in-party: "That player is not in a party."
+    target-in-party: "That player is already in a party."
+    leader-only: "Only the party leader can do that."
+    leader-cannot-leave: "You are the leader. Use <yellow>/party disband</yellow> instead."
+    cannot-kick: "Could not kick that player. Are you the leader and is that player in your party?"
+    not-enough-members: "Your party needs at least <count> members."
+    # Arena and kit setup
+    setup-in-progress: "You're already setting up an arena. Use <yellow>/arena save</yellow> or <yellow>/arena cancel</yellow> first."
+    setup-not-started: "No arena setup in progress. Start one with <yellow>/arena create</yellow>."
+    setup-incomplete: "The arena isn't finished. Still needed: <yellow><needed></yellow>"
+    hold-item: "Hold an item to set as the kit icon."
+
+  success:
+    deleted: "Deleted <type> <yellow><name></yellow>."
+    setting-set: "Set <yellow><setting></yellow> to <white><value></white>."
+    config-reloaded: "Config reloaded."
+    # Arenas
+    arena-created:
+      - "Arena <yellow><arena></yellow> setup started."
+      - "<gray>Steps:"
+      - "<gray>  1. Stand at corner 1 → <white>/arena setpos1</white>"
+      - "<gray>  2. Stand at corner 2 → <white>/arena setpos2</white>"
+      - "<gray>  3. Stand at a team 1 spawn → <white>/arena addspawn1</white> (repeat for more)"
+      - "<gray>  4. Stand at a team 2 spawn → <white>/arena addspawn2</white> (repeat for more)"
+      - "<gray>  5. <white>/arena save</white> when done."
+    arena-position-set: "Position <number> set to <yellow><location></yellow>."
+    arena-spawn-added: "Team <team> spawn #<number> added at <yellow><location></yellow>."
+    arena-saved: "Arena <yellow><arena></yellow> saved! <gray>(<blocks> blocks captured)"
+    arena-restored: "Arena <yellow><arena></yellow> restored."
+    # Kits
+    kit-created:
+      - "Kit <yellow><kit></yellow> created."
+      - "<gray>Fill your inventory then run <white>/kit save <kit></white>."
+    kit-saved: "Kit <yellow><kit></yellow> saved!"
+    kit-loaded: "Loaded kit <yellow><kit></yellow> into your inventory. <owner>"
+    kit-icon-set: "Icon for kit <yellow><kit></yellow> set to <white><item></white>."
+    kit-rounds-set: "Kit <yellow><kit></yellow> default rounds set to <white><rounds></white>."
+    # Parties
+    party-created: "Party created! Invite players with <yellow>/party invite</yellow>."
+    party-invite-sent: "Invite sent to <yellow><player></yellow>."
+    party-duel-sent: "Party duel challenge sent!"
+    # Fights
+    duel-sent: "Duel request sent to <yellow><player></yellow>. <gray>(30s to accept)"
+    queue-joined: "Joined queue for <yellow><kit></yellow>!"
+    fight-started: "Fight started!"
+
+  info:
+    setting-cleared: "Cleared <white><setting></white>."
+    # Arenas and kits
+    arena-setup-cancelled: "Arena setup for <white><arena></white> cancelled."
+    no-arenas-configured: "No arenas configured yet."
+    no-kits-configured: "No kits configured yet."
+    kit-config-unavailable: "Config for kit <white><kit></white> is not implemented yet."
+    # Requests
+    request-denied: "You denied the <type>."
+    request-denied-by: "<white><player></white> denied your <type>."
+    duel-request-expired-sender: "Your duel request to <white><player></white> expired."
+    duel-request-expired-target: "Duel request from <white><player></white> expired."
+    duel-requests-enabled: "Duel requests <green>enabled</green>."
+    duel-requests-disabled: "Duel requests <red>disabled</red>."
+    # Queue and spectating
+    queue-left: "You have left the queue for <white><kit></white>."
+    spectating: "<gray>Spectating fight. Use <white>/leavefight</white> to exit."
+    spectating-stopped: "Left spectator mode."
+    # Parties
+    party-left: "You left the party."
+    party-kicked: "Kicked <white><player></white> from the party."
+    party-disbanded: "Party disbanded."
+
+  duel:
+    received:
+      - "<yellow><player> <green>challenged you to a duel!"
+      - "<gray>Kit: <white><kit> <gray>| Rounds: <white><rounds>"
+      - "<gray>Use <white>/duel accept</white> or <white>/duel deny</white>."
+
+  party:
+    # Put in front of everything sent to a whole party, including party chat
+    prefix: "<dark_aqua>[Party] </dark_aqua>"
+    chat: "<white><player>: <text>"
+    chat-enabled: "<dark_aqua>Party chat <green>enabled</green>."
+    chat-disabled: "<dark_aqua>Party chat <gray>disabled</gray>."
+    invited:
+      - "<green><player> has invited you to their party!"
+      - "<gray>Use <white>/party accept</white> or <white>/party deny</white>."
+    member-joined: "<green><player> has joined the party!"
+    member-left: "<yellow><player> has left the party."
+    member-kicked: "<yellow><player> was kicked from the party."
+    you-were-kicked: "<red>You have been kicked from the party."
+    disbanded-by-leader: "<red>The party has been disbanded by the leader."
+    disbanded-empty: "<yellow>You are the only member left. The party has been disbanded."
+    duel-received:
+      - "<yellow><player>'s party challenged you to a duel!"
+      - "<gray>Kit: <white><kit> <gray>| Rounds: <white><rounds>"
+      - "<gray>Leader: use <white>/party duel accept</white> or <white>/party duel deny</white>."
+    duel-accepted: "<green>Party duel accepted! Get ready."
+    list-header: "<dark_aqua>--- Party Members ---"
+    list-leader: "<status> <white><player> <gold>[Leader]"
+    list-member: "<status> <white><player>"
+    status-online: "<green>●"
+    status-offline: "<gray>●"
+
+  fight:
+    # Team names are plain text, colours are ignored
+    team-red: "Team Red"
+    team-blue: "Team Blue"
+    team-party: "<player>'s Party"
+    # Used to fill in <scores>
+    score-entry: "<team>: <wins>"
+    score-separator: " | "
+    countdown-title: "<red><seconds>"
+    countdown-subtitle: "<gray>Round <round>"
+    start-title: "<green>FIGHT!"
+    start-subtitle: ""
+    round-won-title: "<gold><team> wins the round!"
+    round-won-subtitle: "<gray>Score: <scores>"
+    won-title: "<gold>⚔ <team> wins!"
+    won-subtitle: "<gray><scores>"
+    kill: "<red>You killed <white><player></white>!"
+    eliminated: "<red>You were eliminated this round."
+    you-forfeited: "<yellow>You forfeited."
+    player-forfeited: "<aqua><player> <yellow>forfeited."
+    summary-header:
+      - "<gold>━━━━━━ Fight Summary ━━━━━━"
+      - "<green>Winner: <white><team>"
+      - "<gray>Score: <scores>"
+      - " "
+      - "<yellow>Kills:"
+    summary-kill: "  <white><player> <gray>→ <red><victims>"
+    summary-footer: "<gold>━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+  scoreboard:
+    title: "<gold><bold>⚔ Fight"
+    round: "<yellow>Round <white><round> <gray>(FT<rounds>)"
+    team: "<white><team> <gray>- <green><wins>"
+
+  arena:
+    list-header: "<green>--- Arenas ---"
+    list-entry: "<status> <white><arena> <gray>| spawns: T1=<spawns1> T2=<spawns2> | <configured>"
+    status-free: "<green>[FREE]"
+    status-in-use: "<red>[IN USE]"
+    configured: "<green>✔"
+    not-configured: "<red>✘ incomplete"
+
+  kit:
+    list-header: "<green>--- Kits ---"
+    list-entry: "<owner> <white><kit> <gray>| <stacks> stacks"
+    owner-admin: "<aqua>[admin]"
+    owner-player: "<gray>[player]"
+
+  settings:
+    list-header: "<gold>--- PvP Settings ---"
+    list-entry: "<white><setting> <dark_gray>(<type>) <gray>= <yellow><value></yellow>  <dark_gray><description>"
+    location: "<location> in <world>"
+    not-set: "not set"
+    descriptions:
+      hub_location: "Teleport destination after fights"
+
+  gui:
+    previous: "<green>← Previous Page"
+    next: "<green>Next Page →"
+    close: "<red>Close"
+    kit-select:
+      title: "<dark_aqua>Select Kit <gray>(Page <page>/<pages>)"
+      name: "<yellow><kit>"
+      lore:
+        - "<gray>Rounds: <white><rounds>"
+        - "<gray>Click to select"
+    arena-select:
+      title: "<dark_aqua>Select Arena <gray>(Page <page>/<pages>)"
+      name-available: "<green><arena>"
+      name-in-use: "<red><arena>"
+      lore-available:
+        - "<gray>Available"
+        - "<gray>Spawns: T1=<spawns1> T2=<spawns2>"
+        - "<yellow>Click to select"
+      lore-in-use:
+        - "<red>Currently in use"
+        - "<gray>Spawns: T1=<spawns1> T2=<spawns2>"
+        - "<dark_gray>Unavailable"
+    queue:
+      title: "<gold>⚔ Queue — Select Kit"
+      name: "<yellow><kit>"
+      lore-empty:
+        - "<gray>Players in queue: <white><count>"
+        - "<gray>Rounds: <white><rounds>"
+        - "<gray>Click to join queue"
+      lore-waiting:
+        - "<gray>Players in queue: <white><count>"
+        - "<gray>Rounds: <white><rounds>"
+        - "<green>Someone is waiting! Click to join."
+    duel:
+      title: "<gold>⚔ Configure Duel"
+      kit: "<aqua>Kit: <white><kit>"
+      kit-none: "None"
+      kit-lore: "<gray>Click to change"
+      rounds: "<aqua>First to: <white><rounds>"
+      rounds-lore:
+        - "<gray>Left click: <white>+1"
+        - "<gray>Right click: <white>-1"
+      arena: "<aqua>Arena: <white><arena>"
+      arena-auto: "Auto"
+      arena-lore: "<gray>Click to change"
+      start: "<green>Start Fight!"
+      start-no-kit: "<red>No kit selected"
+      start-lore-player: "<gray>To: <white><player>"
+      start-lore-teams:
+        - "<gray>Teams: <white><count>"
+        - "<gray>Type: <white><type>"

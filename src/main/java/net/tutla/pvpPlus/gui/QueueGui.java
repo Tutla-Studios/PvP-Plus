@@ -3,7 +3,7 @@ package net.tutla.pvpPlus.gui;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.queue.QueueManager;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
@@ -25,7 +25,7 @@ public class QueueGui {
         List<Kit> kits = new ArrayList<>(kitManager.getServerKits());
         int size = Math.max(9, (int)(Math.ceil(kits.size() / 9.0)) * 9);
         Inventory inv = Bukkit.createInventory(null, Math.min(54, size),
-                TextUtil.parse("<gold>⚔ Queue — Select Kit"));
+                Messages.get("gui.queue.title"));
 
         for (int i = 0; i < kits.size() && i < 45; i++) {
             Kit kit = kits.get(i);
@@ -37,14 +37,9 @@ public class QueueGui {
             icon.setAmount(Math.max(1, queueSize));
 
             ItemMeta meta = icon.getItemMeta();
-            meta.displayName(TextUtil.parse("<yellow>" + kit.getName()));
-            meta.lore(List.of(
-                    TextUtil.parse("<gray>Players in queue: <white>" + queueSize),
-                    TextUtil.parse("<gray>Rounds: <white>" + kit.getDefaultRounds()),
-                    TextUtil.parse(waiting
-                            ? "<green>Someone is waiting! Click to join."
-                            : "<gray>Click to join queue")
-            ));
+            meta.displayName(Messages.get("gui.queue.name", "kit", kit.getName()));
+            meta.lore(Messages.getLines(waiting ? "gui.queue.lore-waiting" : "gui.queue.lore-empty",
+                    "count", queueSize, "rounds", kit.getDefaultRounds()));
 
             // Enchant glow if someone is waiting
             if (waiting) {
@@ -72,13 +67,13 @@ public class QueueGui {
             Kit kit = kits.get(slot);
             player.closeInventory();
             var result = queueManager.joinQueue(player, kit);
-            player.sendMessage(switch (result) {
-                case JOINED -> TextUtil.parse(
-                        "<green>Joined queue for <yellow>" + kit.getName() + "</yellow>!");
-                case ALREADY_IN_QUEUE -> TextUtil.parse("<red>You're already in a queue.");
-                case IN_FIGHT -> TextUtil.parse("<red>You're in a fight.");
-                case NO_KIT -> TextUtil.parse("<red>Invalid kit.");
-            });
+            switch (result) {
+                case JOINED -> Messages.send(player, "success.queue-joined", "kit", kit.getName());
+                case ALREADY_IN_QUEUE -> Messages.send(player, "error.already-in-queue");
+                case IN_FIGHT -> Messages.send(player, "error.in-fight");
+                case NO_KIT -> Messages.send(player, "error.not-found",
+                        "type", Messages.get("words.kit"), "name", kit.getName());
+            }
         }
     }
 }

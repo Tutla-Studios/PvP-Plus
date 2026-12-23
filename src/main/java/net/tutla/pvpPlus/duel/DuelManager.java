@@ -4,7 +4,7 @@ import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.fight.*;
 import net.tutla.pvpPlus.kit.Kit;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -69,13 +69,9 @@ public class DuelManager {
                 if (current != null && current.challenger().equals(challenger.getUniqueId())) {
                     pendingRequests.remove(challenged.getUniqueId());
                     if (challenger.isOnline())
-                        challenger.sendMessage(TextUtil.parse(
-                                "<yellow>Your duel request to <white>" + challenged.getName() +
-                                        "</white> expired."));
+                        Messages.send(challenger, "info.duel-request-expired-sender", "player", challenged.getName());
                     if (challenged.isOnline())
-                        challenged.sendMessage(TextUtil.parse(
-                                "<yellow>Duel request from <white>" + challenger.getName() +
-                                        "</white> expired."));
+                        Messages.send(challenged, "info.duel-request-expired-target", "player", challenger.getName());
                 }
             }
         }.runTaskLater(plugin, 600L); // 30 seconds
@@ -107,8 +103,8 @@ public class DuelManager {
         if (req == null) return false;
         Player challenger = Bukkit.getPlayer(req.challenger());
         if (challenger != null)
-            challenger.sendMessage(TextUtil.parse(
-                    "<red>" + challenged.getName() + " denied your duel request."));
+            Messages.send(challenger, "info.request-denied-by",
+                    "player", challenged.getName(), "type", Messages.get("words.duel"));
         return true;
     }
 

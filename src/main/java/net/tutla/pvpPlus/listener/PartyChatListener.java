@@ -25,6 +25,6 @@ public class PartyChatListener implements Listener {
         Party party = partyManager.getParty(event.getPlayer());
         String plainText = PlainTextComponentSerializer.plainText().serialize(event.message());
         partyManager.broadcastToParty(party,
-                "<white>" + event.getPlayer().getName() + ": <reset>" + plainText);
+                "party.chat", "player", event.getPlayer().getName(), "text", plainText);
     }
 }

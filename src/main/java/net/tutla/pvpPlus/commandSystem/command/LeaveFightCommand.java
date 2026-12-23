@@ -4,7 +4,7 @@ import net.tutla.pvpPlus.commandSystem.*;
 import net.tutla.pvpPlus.fight.Fight;
 import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.FightTeam;
-import net.tutla.pvpPlus.util.TextUtil;
+import net.tutla.pvpPlus.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -27,7 +27,7 @@ public class LeaveFightCommand extends TutlaCommand {
     public boolean run(CommandContext ctx) {
         if (fightManager.isSpectating(ctx.player)) {
             fightManager.removeSpectator(ctx.player);
-            ctx.player.sendMessage(TextUtil.parse("<yellow>Left spectator mode."));
+            ctx.send("info.spectating-stopped");
             return true;
         }
 
@@ -37,15 +37,14 @@ public class LeaveFightCommand extends TutlaCommand {
             // Snapshot participants BEFORE leaveFight modifies state
             List<UUID> participants = new ArrayList<>(fight.getAllParticipants());
 
-            ctx.player.sendMessage(TextUtil.parse("<yellow>You forfeited."));
+            ctx.send("fight.you-forfeited");
 
             // Notify others
             for (UUID uuid : participants) {
                 if (uuid.equals(ctx.player.getUniqueId())) continue;
                 Player other = Bukkit.getPlayer(uuid);
                 if (other != null) {
-                    other.sendMessage(TextUtil.parse(
-                            "<aqua>" + ctx.player.getName() + " <yellow>forfeited."));
+                    Messages.send(other, "fight.player-forfeited", "player", ctx.player.getName());
                 }
             }
 
@@ -53,7 +52,7 @@ public class LeaveFightCommand extends TutlaCommand {
             return true;
         }
 
-        ctx.player.sendMessage(TextUtil.parse("<red>You are not in a fight or spectating."));
+        ctx.send("error.not-in-fight");
         return true;
     }
 }

@@ -3,9 +3,9 @@ package net.tutla.pvpPlus.commandSystem.command;
 import net.tutla.pvpPlus.commandSystem.*;
 import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.arena.Arena;
-import net.tutla.pvpPlus.util.TextUtil;
-import org.bukkit.Location;
+import net.tutla.pvpPlus.message.Messages;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ArenaCommand extends TutlaCommand {
@@ -62,150 +62,129 @@ public class ArenaCommand extends TutlaCommand {
     // /arena create <name>
     private void runCreate(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /arena create <name>"));
+            ctx.send("error.usage", "usage", "/arena create <name>");
             return;
         }
         String name = ctx.args[1];
         if (arenaManager.isInSetup(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse(
-                    "<red>You're already setting up an arena. Use <yellow>/arena save</yellow> or <yellow>/arena cancel</yellow> first."));
+            ctx.send("error.setup-in-progress");
             return;
         }
         if (!arenaManager.startSetup(ctx.player, name)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>An arena named <yellow>" + name + "</yellow> already exists."));
+            ctx.send("error.already-exists", "type", Messages.get("words.arena"), "name", name);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Arena <yellow>" + name + "</yellow> setup started.</green>\n" +
-                        "<gray>Steps:\n" +
-                        "  1. Stand at corner 1 → <white>/arena setpos1</white>\n" +
-                        "  2. Stand at corner 2 → <white>/arena setpos2</white>\n" +
-                        "  3. Stand at a team 1 spawn → <white>/arena addspawn1</white> (repeat for more)\n" +
-                        "  4. Stand at a team 2 spawn → <white>/arena addspawn2</white> (repeat for more)\n" +
-                        "  5. <white>/arena save</white> when done."));
+        ctx.send("success.arena-created", "arena", name);
     }
 
     // /arena setpos1  |  /arena setpos2
     private void runSetPos(CommandContext ctx, int pos) {
         if (!arenaManager.isInSetup(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Start an arena setup first with <yellow>/arena create <name></yellow>."));
+            ctx.send("error.setup-not-started");
             return;
         }
         Arena arena = arenaManager.getSetupArena(ctx.player);
         if (pos == 1) arena.setPos1(ctx.player.getLocation());
         else          arena.setPos2(ctx.player.getLocation());
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Position " + pos + " set to <yellow>"
-                        + formatLoc(ctx.player.getLocation()) + "</yellow>."));
+        ctx.send("success.arena-position-set",
+                "number", pos, "location", Messages.formatLocation(ctx.player.getLocation()));
     }
 
     // /arena addspawn1  |  /arena addspawn2
     private void runAddSpawn(CommandContext ctx, int team) {
         if (!arenaManager.isInSetup(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Start an arena setup first with <yellow>/arena create <name></yellow>."));
+            ctx.send("error.setup-not-started");
             return;
         }
         Arena arena = arenaManager.getSetupArena(ctx.player);
         if (team == 1) arena.addTeam1Spawn(ctx.player.getLocation());
         else           arena.addTeam2Spawn(ctx.player.getLocation());
         int count = (team == 1 ? arena.getTeam1Spawns() : arena.getTeam2Spawns()).size();
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Team " + team + " spawn #" + count + " added at <yellow>"
-                        + formatLoc(ctx.player.getLocation()) + "</yellow>."));
+        ctx.send("success.arena-spawn-added",
+                "team", team, "number", count, "location", Messages.formatLocation(ctx.player.getLocation()));
     }
 
     // /arena save
     private void runSave(CommandContext ctx) {
         if (!arenaManager.isInSetup(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No arena setup in progress."));
+            ctx.send("error.setup-not-started");
             return;
         }
         Arena arena = arenaManager.getSetupArena(ctx.player);
 
-        if (arena.getPos1() == null || arena.getPos2() == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Set both corner positions first (<yellow>/arena setpos1</yellow> and <yellow>/arena setpos2</yellow>)."));
-            return;
-        }
-        if (arena.getTeam1Spawns().isEmpty()) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Add at least one team 1 spawn with <yellow>/arena addspawn1</yellow>."));
-            return;
-        }
-        if (arena.getTeam2Spawns().isEmpty()) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Add at least one team 2 spawn with <yellow>/arena addspawn2</yellow>."));
+        List<String> needed = new ArrayList<>();
+        if (arena.getPos1() == null) needed.add("/arena setpos1");
+        if (arena.getPos2() == null) needed.add("/arena setpos2");
+        if (arena.getTeam1Spawns().isEmpty()) needed.add("/arena addspawn1");
+        if (arena.getTeam2Spawns().isEmpty()) needed.add("/arena addspawn2");
+        if (!needed.isEmpty()) {
+            ctx.send("error.setup-incomplete", "needed", String.join(", ", needed));
             return;
         }
 
         arenaManager.saveSetup(ctx.player);
-        ctx.player.sendMessage(TextUtil.parse(
-                "<green>Arena <yellow>" + arena.getName() + "</yellow> saved! " +
-                        "<gray>(" + arena.getSnapshotSize() + " blocks captured)"));
+        ctx.send("success.arena-saved",
+                "arena", arena.getName(), "blocks", arena.getSnapshotSize());
     }
 
     private void runCancel(CommandContext ctx) {
         if (!arenaManager.isInSetup(ctx.player)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No arena setup in progress."));
+            ctx.send("error.setup-not-started");
             return;
         }
         String name = arenaManager.getSetupArena(ctx.player).getName();
         arenaManager.cancelSetup(ctx.player);
-        ctx.player.sendMessage(TextUtil.parse("<yellow>Arena setup for <white>" + name + "</white> cancelled."));
+        ctx.send("info.arena-setup-cancelled", "arena", name);
     }
 
     // /arena delete <name>
     private void runDelete(CommandContext ctx) {
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /arena delete <name>"));
+            ctx.send("error.usage", "usage", "/arena delete <name>");
             return;
         }
         String name = ctx.args[1];
         if (!arenaManager.deleteArena(name)) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No arena named <yellow>" + name + "</yellow> found."));
+            ctx.send("error.not-found", "type", Messages.get("words.arena"), "name", name);
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<green>Arena <yellow>" + name + "</yellow> deleted."));
+        ctx.send("success.deleted", "type", Messages.get("words.arena"), "name", name);
     }
 
     // /arena list
     private void runList(CommandContext ctx) {
         var arenas = arenaManager.getAllArenas();
         if (arenas.isEmpty()) {
-            ctx.player.sendMessage(TextUtil.parse("<yellow>No arenas configured yet."));
+            ctx.send("info.no-arenas-configured");
             return;
         }
-        ctx.player.sendMessage(TextUtil.parse("<green>--- Arenas ---"));
+        ctx.send("arena.list-header");
         for (Arena a : arenas) {
-            String status = a.isInUse() ? "<red>[IN USE]" : "<green>[FREE]";
-            String config = a.isFullyConfigured() ? "<green>✔" : "<red>✘ incomplete";
-            ctx.player.sendMessage(TextUtil.parse(
-                    status + " </> <white>" + a.getName() +
-                            "</white> <gray>| spawns: T1=" + a.getTeam1Spawns().size() +
-                            " T2=" + a.getTeam2Spawns().size() +
-                            " | " + config));
+            ctx.send("arena.list-entry",
+                    "status", Messages.get(a.isInUse() ? "arena.status-in-use" : "arena.status-free"),
+                    "arena", a.getName(),
+                    "spawns1", a.getTeam1Spawns().size(),
+                    "spawns2", a.getTeam2Spawns().size(),
+                    "configured", Messages.get(a.isFullyConfigured() ? "arena.configured" : "arena.not-configured"));
         }
     }
 
     // /arena restore
     private void runRestore(CommandContext ctx){
         if (ctx.args.length < 2) {
-            ctx.player.sendMessage(TextUtil.parse("<red>Usage: /arena restore <name>"));
+            ctx.send("error.usage", "usage", "/arena restore <name>");
             return;
         }
         String name = ctx.args[1];
         Arena arena = arenaManager.getArena(name);
         if (arena == null) {
-            ctx.player.sendMessage(TextUtil.parse("<red>No arena named <yellow>" + name + "</yellow> found."));
+            ctx.send("error.not-found", "type", Messages.get("words.arena"), "name", name);
             return;
         }
 
         arena.restoreSnapshot();
         arena.setInUse(false);
 
-        ctx.player.sendMessage(TextUtil.parse("<green>Arena <yellow>" + name + "</yellow> restored."));
-    }
-
-
-    // util
-    private String formatLoc(Location l) {
-        return String.format("%.1f, %.1f, %.1f", l.getX(), l.getY(), l.getZ());
+        ctx.send("success.arena-restored", "arena", name);
     }
 }

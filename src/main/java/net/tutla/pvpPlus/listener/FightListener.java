@@ -6,7 +6,6 @@ import net.tutla.pvpPlus.fight.Fight;
 import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.FightState;
 import net.tutla.pvpPlus.queue.QueueManager;
-import net.tutla.pvpPlus.util.TextUtil;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
