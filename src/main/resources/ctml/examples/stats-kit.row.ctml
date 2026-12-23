@@ -1,0 +1,7 @@
+<div class="w-full shrink-0 flex flex-row items-center gap-1 px-1 py-[2px] bg-slate-800 border border-slate-700">
+  <img src="${fight.icon}" class="w-4 h-4"></img>
+  <span class="text-xs text-emerald-300 ${fight.show-won}" text="${fight.result} ${fight.score}"></span>
+  <span class="text-xs text-rose-400 ${fight.show-lost}" text="${fight.result} ${fight.score}"></span>
+  <span class="flex-1 text-xs" text="${text.against} ${fight.opponents}"></span>
+  <span class="text-xs text-slate-400" text="${fight.age}"></span>
+</div>

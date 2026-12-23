@@ -10,7 +10,10 @@ import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.SnapshotManager;
 import net.tutla.pvpPlus.gui.GuiManager;
 import net.tutla.pvpPlus.hologram.HologramManager;
+import net.tutla.pvpPlus.kit.KitLayouts;
 import net.tutla.pvpPlus.kit.KitSerializer;
+import net.tutla.pvpPlus.kit.PlayerKits;
+import net.tutla.pvpPlus.queue.CustomQueue;
 import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.listener.EventListeners;
@@ -18,6 +21,7 @@ import net.tutla.pvpPlus.listener.FightListener;
 import net.tutla.pvpPlus.listener.PartyChatListener;
 import net.tutla.pvpPlus.party.PartyManager;
 import net.tutla.pvpPlus.queue.QueueManager;
+import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -42,6 +46,10 @@ public final class PvpPlus extends JavaPlugin {
     private final FightManager fightManager = new FightManager(this, arenaManager, kitManager, snapshotManager);
     private final QueueManager queueManager = new QueueManager(fightManager, arenaManager);
     private final DuelManager duelManager = new DuelManager(this, fightManager, arenaManager);
+    private final CustomQueue customQueue = new CustomQueue(fightManager, arenaManager);
+    private final PlayerKits playerKits = new PlayerKits(getDataFolder(), kitSerializer, getLogger());
+    private final KitLayouts kitLayouts = new KitLayouts(getDataFolder(), getLogger());
+    private final StatsManager statsManager = new StatsManager(this);
     private final HologramManager hologramManager = new HologramManager(this);
 
     // access functions
@@ -67,13 +75,30 @@ public final class PvpPlus extends JavaPlugin {
     public DuelManager getDuelManager(){
         return duelManager;
     }
+    public CustomQueue getCustomQueue(){
+        return customQueue;
+    }
+    public KitLayouts getKitLayouts(){
+        return kitLayouts;
+    }
+    public PlayerKits getPlayerKits(){
+        return playerKits;
+    }
     public HologramManager getHologramManager(){
         return hologramManager;
+    }
+    public StatsManager getStatsManager(){
+        return statsManager;
     }
     public PluginConfig getPluginConfig() {
         return pluginConfig;
     }
 
+
+    public void onSettingsChanged() {
+        if (!PlayerKits.isEnabled()) customQueue.clear();
+        hologramManager.respawnAll();
+    }
 
     // actual shi
     @Override
@@ -108,6 +133,7 @@ public final class PvpPlus extends JavaPlugin {
         // Give everyone still in a fight their own items back before the server stops
         if (pluginConfig != null) fightManager.shutdown();
         hologramManager.disable();
+        statsManager.shutdown();
     }
 
     @Override

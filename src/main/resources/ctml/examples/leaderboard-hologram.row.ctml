@@ -1,0 +1,6 @@
+<div class="w-full shrink-0 flex flex-row items-center gap-1 px-1 py-[2px] bg-slate-800 border border-slate-700 ${place.show}">
+  <div class="w-1 h-3 bg-emerald-400 ${place.show-own}"></div>
+  <span class="w-5 text-xs text-amber-400" text="${place.rank}"></span>
+  <span class="flex-1 text-xs" text="${place.name}"></span>
+  <span class="text-xs text-emerald-300" text="${place.value}"></span>
+</div>

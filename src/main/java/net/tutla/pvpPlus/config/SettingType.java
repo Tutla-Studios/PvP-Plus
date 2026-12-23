@@ -3,5 +3,6 @@ package net.tutla.pvpPlus.config;
 public enum SettingType {
     BOOLEAN,
     LOCATION,
-    CTML_FILE
+    CTML_FILE,
+    NUMBER
 }

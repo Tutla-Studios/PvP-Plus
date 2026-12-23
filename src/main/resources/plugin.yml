@@ -26,7 +26,7 @@ permissions:
     description: "View and change PvP+ settings"
     default: op
   pvpplus.command.pvpholograms:
-    description: "Create, move and remove queue holograms"
+    description: "Create, move and remove holograms"
     default: op
   # Old node from 1.2 and earlier, kept so existing permission setups keep working.
   permission.node:
@@ -41,6 +41,8 @@ commands:
     description: manage arenas
   kit:
     description: manage kits
+  kits:
+    description: make your own kits
   party:
     description: manage parties
   duel:
@@ -51,7 +53,11 @@ commands:
     description: get into the queue dumbass
   spectate:
     description: uhh spectate shi
+  stats:
+    description: view statistics
+  leaderboard:
+    description: view the best players
   pvpsettings:
     description: configure plugin settings
   pvpholograms:
-    description: manage queue holograms
+    description: manage holograms

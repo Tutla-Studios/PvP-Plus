@@ -2,10 +2,16 @@ package net.tutla.pvpPlus.commandSystem.command;
 
 import net.tutla.pvpPlus.commandSystem.*;
 import net.tutla.pvpPlus.ctml.CtmlFiles;
+import net.tutla.pvpPlus.hologram.Hologram;
 import net.tutla.pvpPlus.hologram.HologramManager;
+import net.tutla.pvpPlus.hologram.HologramTemplate;
 import net.tutla.pvpPlus.message.Messages;
+import net.tutla.pvpPlus.stats.StatType;
+import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.Location;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class PvpHologramsCommand extends TutlaCommand {
@@ -13,11 +19,14 @@ public class PvpHologramsCommand extends TutlaCommand {
     private final HologramManager hologramManager;
 
     public PvpHologramsCommand(HologramManager hologramManager) {
-        super("pvpholograms", "/pvpholograms <create|move|remove> <id> | /pvpholograms list",
-                "Manage queue holograms", CommandSection.SETUP,
+        super("pvpholograms", "/pvpholograms create <queue|leaderboard|stats> [name] | /pvpholograms create leaderboard [name] [stat] [kit]"
+                        + " | /pvpholograms <move|remove> <name> | /pvpholograms list",
+                "Manage holograms", CommandSection.SETUP,
                 new CommandTabAutoComplete("pvpholograms",
                         List.of(
-                                new CommandTabAutoComplete("create", List.of(), ""),
+                                new CommandTabAutoComplete("create", List.of(leaderboardOptions(),
+                                        new CommandTabAutoComplete("*", List.of(), "")), "<values>")
+                                        .setValues(HologramTemplate.keys()),
                                 new CommandTabAutoComplete("move",   List.of(), "<hologram>"),
                                 new CommandTabAutoComplete("remove", List.of(), "<hologram>"),
                                 new CommandTabAutoComplete("list",   List.of(), "")
@@ -25,6 +34,16 @@ public class PvpHologramsCommand extends TutlaCommand {
                         "<values>"
                 ).setValues(List.of("create", "move", "remove", "list")));
         this.hologramManager = hologramManager;
+    }
+
+    /** [name] [stat] [kit], where the name can be left out. */
+    private static CommandTabAutoComplete leaderboardOptions() {
+        List<CommandTabAutoComplete> kitAfterStat = StatType.keys().stream()
+                .map(stat -> new CommandTabAutoComplete(stat, List.of(), "<statskit>"))
+                .toList();
+        List<CommandTabAutoComplete> afterFirst = new ArrayList<>(kitAfterStat);
+        afterFirst.add(new CommandTabAutoComplete("*", kitAfterStat, "<values>").setValues(StatType.keys()));
+        return new CommandTabAutoComplete("leaderboard", afterFirst, "<values>").setValues(StatType.keys());
     }
 
     @Override
@@ -47,9 +66,10 @@ public class PvpHologramsCommand extends TutlaCommand {
         }
         if (ctx.args.length < 2) return false;
 
+        if (sub.equals("create")) return runCreate(ctx);
+
         String id = ctx.args[1].toLowerCase();
         switch (sub) {
-            case "create" -> runCreate(ctx, id);
             case "move"   -> runMove(ctx, id);
             case "remove" -> runRemove(ctx, id);
             default       -> { return false; }
@@ -57,21 +77,47 @@ public class PvpHologramsCommand extends TutlaCommand {
         return true;
     }
 
-    private void runCreate(CommandContext ctx, String id) {
+    private boolean runCreate(CommandContext ctx) {
+        HologramTemplate template = HologramTemplate.fromKey(ctx.args[1]);
+        if (template == null) {
+            ctx.send("error.invalid-value", "value", ctx.args[1], "expected", String.join(", ", HologramTemplate.keys()));
+            return true;
+        }
+        if (template.needsStats && !StatsManager.checkAccess(ctx.player)) return true;
+
+        List<String> options = new ArrayList<>(Arrays.asList(ctx.args).subList(2, ctx.args.length));
+        // The name of a stat isn't used as a name, so "create leaderboard kills" shows kills
+        boolean named = !options.isEmpty()
+                && !(template == HologramTemplate.LEADERBOARD && StatType.fromKey(options.getFirst()) != null);
+        String id = named ? options.removeFirst().toLowerCase() : hologramManager.freeId(template);
+        if (options.size() > (template == HologramTemplate.LEADERBOARD ? 2 : 0)) return false;
+
         if (!id.matches("[a-z0-9_-]+")) {
             ctx.send("error.invalid-value", "value", id, "expected", "a-z 0-9 _ -");
-            return;
+            return true;
         }
         if (hologramManager.exists(id)) {
             ctx.send("error.already-exists", "type", Messages.get("words.hologram"), "name", id);
-            return;
+            return true;
         }
-        sendResult(ctx, hologramManager.put(id, inFrontOf(ctx)), "success.hologram-created", id);
+        StatType stat = options.isEmpty() ? StatType.WINS : StatType.fromKey(options.getFirst());
+        if (stat == null) {
+            ctx.send("error.invalid-value", "value", options.getFirst(), "expected", String.join(", ", StatType.keys()));
+            return true;
+        }
+        String kit = options.size() < 2 ? null : StatsManager.parseKit(options.get(1));
+        if (options.size() == 2 && kit == null) {
+            ctx.send("error.not-found", "type", Messages.get("words.kit"), "name", options.get(1));
+            return true;
+        }
+        sendResult(ctx, hologramManager.put(id, Hologram.create(template, inFrontOf(ctx), stat, kit)),
+                "success.hologram-created", id);
+        return true;
     }
 
     private void runMove(CommandContext ctx, String id) {
         if (isMissing(ctx, id)) return;
-        sendResult(ctx, hologramManager.put(id, inFrontOf(ctx)), "success.hologram-moved", id);
+        sendResult(ctx, hologramManager.put(id, hologramManager.get(id).moveTo(inFrontOf(ctx))), "success.hologram-moved", id);
     }
 
     private void runRemove(CommandContext ctx, String id) {
@@ -90,10 +136,20 @@ public class PvpHologramsCommand extends TutlaCommand {
             return;
         }
         ctx.send("hologram.list-header");
-        holograms.forEach((id, at) -> ctx.send("hologram.list-entry",
+        holograms.forEach((id, hologram) -> sendEntry(ctx, id, hologram));
+    }
+
+    private void sendEntry(CommandContext ctx, String id, Hologram hologram) {
+        HologramManager.Placement at = hologram.at();
+        String template = hologram.template().key;
+        if (hologram.template() == HologramTemplate.LEADERBOARD) {
+            template += ": " + hologram.stat().displayName() + ", " + StatsManager.kitName(hologram.kit());
+        }
+        ctx.send("hologram.list-entry",
                 "hologram", id,
+                "template", template,
                 "location", String.format("%.1f, %.1f, %.1f", at.x(), at.y(), at.z()),
-                "world", at.world()));
+                "world", at.world());
     }
 
     private boolean isMissing(CommandContext ctx, String id) {

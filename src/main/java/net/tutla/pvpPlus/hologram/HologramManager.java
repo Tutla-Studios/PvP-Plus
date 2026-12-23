@@ -2,6 +2,8 @@ package net.tutla.pvpPlus.hologram;
 
 import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.ctml.CtmlHolograms;
+import net.tutla.pvpPlus.stats.StatType;
+import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -22,7 +24,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.logging.Level;
 
-/** Remembers where the queue holograms stand, since CraftyTML doesn't keep them across restarts. */
+/** Remembers which holograms were placed and where, since CraftyTML doesn't keep them across restarts. */
 public class HologramManager implements Listener {
 
     /** Holds the world's name, so a hologram isn't lost while its world is unloaded. */
@@ -39,7 +41,7 @@ public class HologramManager implements Listener {
 
     private final JavaPlugin plugin;
     private final File file;
-    private final Map<String, Placement> placements = new TreeMap<>();
+    private final Map<String, Hologram> holograms = new TreeMap<>();
     private boolean readable = true;
     private List<String> shownKits = List.of();
 
@@ -57,18 +59,18 @@ public class HologramManager implements Listener {
     }
 
     public void disable() {
-        if (CtmlFiles.isInstalled()) placements.keySet().forEach(CtmlHolograms::remove);
+        if (CtmlFiles.isInstalled()) holograms.keySet().forEach(CtmlHolograms::remove);
     }
 
     // -------------------------------------------------------------------------
     // Changes. These return false if the file could not be saved.
     // -------------------------------------------------------------------------
 
-    public boolean put(String id, Location at) {
-        Placement before = placements.put(id, Placement.of(at));
+    public boolean put(String id, Hologram hologram) {
+        Hologram before = holograms.put(id, hologram);
         if (!save()) {
-            if (before == null) placements.remove(id);
-            else placements.put(id, before);
+            if (before == null) holograms.remove(id);
+            else holograms.put(id, before);
             return false;
         }
         spawn(id);
@@ -76,9 +78,9 @@ public class HologramManager implements Listener {
     }
 
     public boolean remove(String id) {
-        Placement before = placements.remove(id);
+        Hologram before = holograms.remove(id);
         if (!save()) {
-            if (before != null) placements.put(id, before);
+            if (before != null) holograms.put(id, before);
             return false;
         }
         CtmlHolograms.remove(id);
@@ -86,11 +88,22 @@ public class HologramManager implements Listener {
     }
 
     public boolean exists(String id) {
-        return placements.containsKey(id);
+        return holograms.containsKey(id);
     }
 
-    public Map<String, Placement> getAll() {
-        return Collections.unmodifiableMap(placements);
+    public Hologram get(String id) {
+        return holograms.get(id);
+    }
+
+    public Map<String, Hologram> getAll() {
+        return Collections.unmodifiableMap(holograms);
+    }
+
+    /** The first unused name of the form leaderboard-1. */
+    public String freeId(HologramTemplate template) {
+        int number = 1;
+        while (exists(template.key + "-" + number)) number++;
+        return template.key + "-" + number;
     }
 
     // -------------------------------------------------------------------------
@@ -100,25 +113,30 @@ public class HologramManager implements Listener {
     public void respawnAll() {
         if (!CtmlFiles.isInstalled()) return;
         shownKits = CtmlHolograms.describeKits();
-        placements.keySet().forEach(this::spawn);
+        holograms.keySet().forEach(this::spawn);
     }
 
     private void spawn(String id) {
-        Location at = placements.get(id).toLocation();
-        if (at != null) CtmlHolograms.spawn(id, at);
+        Hologram hologram = holograms.get(id);
+        if (hologram.template().needsStats && !StatsManager.isEnabled()) {
+            CtmlHolograms.remove(id); // shown again when statistics are turned on
+            return;
+        }
+        Location at = hologram.at().toLocation();
+        if (at != null) CtmlHolograms.spawn(id, hologram, at);
     }
 
     private void update() {
-        if (placements.isEmpty() || !CtmlFiles.isInstalled()) return;
+        if (holograms.isEmpty() || !CtmlFiles.isInstalled()) return;
         if (!CtmlHolograms.describeKits().equals(shownKits)) respawnAll();
-        else placements.keySet().forEach(CtmlHolograms::update);
+        else holograms.forEach(CtmlHolograms::update);
     }
 
     @EventHandler
     public void onWorldLoad(WorldLoadEvent event) {
         if (!CtmlFiles.isInstalled()) return;
-        placements.forEach((id, placement) -> {
-            if (placement.world().equals(event.getWorld().getName())) spawn(id);
+        holograms.forEach((id, hologram) -> {
+            if (hologram.at().world().equals(event.getWorld().getName())) spawn(id);
         });
     }
 
@@ -144,16 +162,30 @@ public class HologramManager implements Listener {
         for (String id : yaml.getKeys(false)) {
             ConfigurationSection section = yaml.getConfigurationSection(id);
             if (section == null) continue;
-            placements.put(id, new Placement(section.getString("world", "world"),
+            Placement at = new Placement(section.getString("world", "world"),
                     section.getDouble("x"), section.getDouble("y"), section.getDouble("z"),
-                    (float) section.getDouble("yaw")));
+                    (float) section.getDouble("yaw"));
+            // Holograms from before there were templates are all queues
+            HologramTemplate template = HologramTemplate.fromKey(section.getString("template", "queue"));
+            if (template == null) {
+                plugin.getLogger().warning("The hologram " + id + " has an unknown template, so it is shown as a queue");
+                template = HologramTemplate.QUEUE;
+            }
+            StatType stat = StatType.fromKey(section.getString("stat", ""));
+            holograms.put(id, new Hologram(template, at, stat != null ? stat : StatType.WINS, section.getString("kit")));
         }
     }
 
     private boolean save() {
         if (!readable) return false;
         YamlConfiguration yaml = new YamlConfiguration();
-        placements.forEach((id, placement) -> {
+        holograms.forEach((id, hologram) -> {
+            Placement placement = hologram.at();
+            yaml.set(id + ".template", hologram.template().key);
+            if (hologram.template() == HologramTemplate.LEADERBOARD) {
+                yaml.set(id + ".stat", hologram.stat().key);
+                yaml.set(id + ".kit", hologram.kit()); // left out for all kits
+            }
             yaml.set(id + ".world", placement.world());
             yaml.set(id + ".x", placement.x());
             yaml.set(id + ".y", placement.y());

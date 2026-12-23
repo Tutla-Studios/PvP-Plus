@@ -7,12 +7,14 @@ import net.tutla.pvpPlus.commandSystem.command.PvpSettingsCommand;
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.kit.Kit;
+import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 public class CommandSystem {
@@ -29,11 +31,14 @@ public class CommandSystem {
         pvpPlus = PvpPlus.getInstance();
         commands.add(new ArenaCommand(pvpPlus.getArenaManager()));
         commands.add(new KitCommand(pvpPlus.getKitManager()));
+        commands.add(new KitsCommand(pvpPlus.getPlayerKits(), pvpPlus.getKitManager()));
         commands.add(new PartyCommand(pvpPlus.getPartyManager(), pvpPlus.getFightManager(), pvpPlus.getKitManager(), pvpPlus.getArenaManager()));
         commands.add(new DuelCommand(pvpPlus.getDuelManager(), pvpPlus.getFightManager(), pvpPlus.getKitManager()));
         commands.add(new QueueCommand(pvpPlus.getQueueManager(), pvpPlus.getKitManager()));
         commands.add(new LeaveFightCommand(pvpPlus.getFightManager()));
         commands.add(new SpectateCommand(pvpPlus.getFightManager()));
+        commands.add(new StatsCommand(pvpPlus.getStatsManager()));
+        commands.add(new LeaderboardCommand());
         commands.add(new PvpSettingsCommand());
         commands.add(new PvpHologramsCommand(pvpPlus.getHologramManager()));
     }
@@ -61,7 +66,7 @@ public class CommandSystem {
                     int cidx = 0;
                     CommandTabAutoComplete complete = getAutoComplete(command.autocomplete, ctx, cidx);
                     if (complete != null) {
-                        return generateAutoComplete(complete, ctx.args[ctx.args.length - 1]);
+                        return generateAutoComplete(complete, ctx.args[ctx.args.length - 1], ctx.player);
                     }
                     return Collections.emptyList();
                 }
@@ -78,7 +83,7 @@ public class CommandSystem {
         if (complete.childAutoCompletes != null) {
             for (CommandTabAutoComplete child : complete.childAutoCompletes) {
                 if (child == null) continue;
-                if (child.name.equalsIgnoreCase(ctx.args[cidx])) {
+                if (child.name.equals("*") || child.name.equalsIgnoreCase(ctx.args[cidx])) { // * matches anything
                     return getAutoComplete(child, ctx, cidx + 1);
                 }
             }
@@ -91,7 +96,15 @@ public class CommandSystem {
         return null;
     }
 
-    public List<String> generateAutoComplete(CommandTabAutoComplete autocomplete, String arg){
+    /** Server kits, and "custom" for every kit made by players. */
+    private static Stream<String> statsKits(String arg) {
+        return StatsManager.kitChoices().stream()
+                .filter(Objects::nonNull)
+                .map(kit -> kit.equals(StatsManager.CUSTOM_KIT) ? "custom" : kit)
+                .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()));
+    }
+
+    public List<String> generateAutoComplete(CommandTabAutoComplete autocomplete, String arg, Player player){
         if (autocomplete.value == null || autocomplete.value.isBlank()){
             return Collections.emptyList();
         }
@@ -117,6 +130,23 @@ public class CommandSystem {
             }
             case "<kit>" -> {
                 return pvpPlus.getKitManager().getAllKits().stream()
+                        .map(Kit::getName)
+                        .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<statskit>" -> {
+                return statsKits(arg).toList();
+            }
+            case "<player|statskit>" -> {
+                return Stream.concat(
+                        Bukkit.getOnlinePlayers().stream()
+                                .map(Player::getName)
+                                .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase())),
+                        statsKits(arg)
+                ).toList();
+            }
+            case "<ownkit>" -> {
+                return pvpPlus.getPlayerKits().list(player).stream()
                         .map(Kit::getName)
                         .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
                         .toList();

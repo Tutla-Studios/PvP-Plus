@@ -8,6 +8,7 @@ import net.tutla.pvpPlus.fight.FightTeam;
 import net.tutla.pvpPlus.fight.FightType;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
+import net.tutla.pvpPlus.kit.PlayerKits;
 import net.tutla.pvpPlus.party.Party;
 import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.ctml.CtmlMenus;
@@ -142,6 +143,10 @@ public class DuelGui {
 
     /** Starts the fight or sends the challenge. */
     public static void start(Player player, DuelConfig config, DuelManager duelManager) {
+        // A copy, so the kit can't change after the other player has looked at it
+        Kit kit = PlayerKits.prepare(player, config.kit());
+        if (kit == null) return;
+
         if (config.prebuiltTeams() != null) {
             Arena arena = config.arena() != null
                     ? config.arena()
@@ -155,7 +160,7 @@ public class DuelGui {
             boolean started = PvpPlus.getInstance().getFightManager().startFight(
                     config.prebuiltType(),
                     config.prebuiltTeams(),
-                    arena, config.kit(), config.rounds());
+                    arena, kit, config.rounds());
 
             if (started) {
                 Messages.send(player, "success.fight-started");
@@ -172,11 +177,7 @@ public class DuelGui {
                 return;
             }
 
-            Arena arena = config.arena() != null
-                    ? config.arena()
-                    : PvpPlus.getInstance().getArenaManager().getAvailableArena().orElse(null);
-
-            if (arena == null) {
+            if (config.arena() == null && PvpPlus.getInstance().getArenaManager().getAvailableArena().isEmpty()) {
                 Messages.send(player, "error.no-arena");
                 return;
             }
@@ -185,8 +186,8 @@ public class DuelGui {
             var result = PvpPlus.getInstance().getPartyManager().sendDuel(
                     player,
                     config.target().getName(),
-                    config.kit(),
-                    arena,
+                    kit,
+                    config.arena(), // null picks a free one when they accept
                     config.rounds()
             );
 
@@ -196,8 +197,9 @@ public class DuelGui {
                     PvpPlus.getInstance().getPartyManager().broadcastToParty(challenged,
                             "party.duel-received",
                             "player", player.getName(),
-                            "kit", config.kit().getName(),
+                            "kit", kit.getName(),
                             "rounds", config.rounds());
+                    Messages.send(config.target(), "party.duel-actions");
                     Messages.send(player, "success.party-duel-sent");
                 }
                 case NOT_IN_PARTY ->
@@ -213,14 +215,15 @@ public class DuelGui {
         } else {
             Player target = config.target();
             if (target == null) return;
-            var result = duelManager.sendDuel(player, target, config.kit(), config.arena(), config.rounds());
+            var result = duelManager.sendDuel(player, target, kit, config.arena(), config.rounds());
             switch (result) {
                 case SENT -> {
                     Messages.send(player, "success.duel-sent", "player", target.getName());
                     Messages.send(target, "duel.received",
                             "player", player.getName(),
-                            "kit", config.kit().getName(),
+                            "kit", kit.getName(),
                             "rounds", config.rounds());
+                    Messages.send(target, "duel.actions");
                 }
                 case SELF_DUEL ->
                         Messages.send(player, "error.self-target");

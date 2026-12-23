@@ -1,5 +1,6 @@
 package net.tutla.pvpPlus.queue;
 
+import net.tutla.pvpPlus.PvpPlus;
 import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.fight.*;
 import net.tutla.pvpPlus.kit.Kit;
@@ -31,6 +32,7 @@ public class QueueManager {
         if (playerQueue.containsKey(player.getUniqueId())) return JoinResult.ALREADY_IN_QUEUE;
         if (kit == null) return JoinResult.NO_KIT;
 
+        PvpPlus.getInstance().getCustomQueue().withdraw(player);
         String kitName = kit.getName();
         queues.computeIfAbsent(kitName, k -> new LinkedList<>()).add(player.getUniqueId());
         playerQueue.put(player.getUniqueId(), kitName);

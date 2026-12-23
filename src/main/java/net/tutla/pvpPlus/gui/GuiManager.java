@@ -5,9 +5,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import net.tutla.pvpPlus.gui.menu.Menu;
 import org.bukkit.inventory.Inventory;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,6 +20,28 @@ public class GuiManager implements Listener {
 
     public static void register(Player player, GuiHandler handler) {
         handlers.put(player.getUniqueId(), new GuiSession(player.getOpenInventory().getTopInventory(), handler));
+    }
+
+    public static boolean hasMenu(Player player) {
+        return handlers.containsKey(player.getUniqueId());
+    }
+
+    public static boolean isOpen(Player player, GuiHandler handler) {
+        GuiSession session = handlers.get(player.getUniqueId());
+        return session != null && session.handler() == handler;
+    }
+
+    /** Redraws every open menu of this kind. */
+    public static void redraw(Class<? extends Menu> type) {
+        for (GuiSession session : List.copyOf(handlers.values())) {
+            if (type.isInstance(session.handler())) type.cast(session.handler()).redraw();
+        }
+    }
+
+    // Without this, items could be dragged from a player's inventory into a menu
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (handlers.containsKey(event.getWhoClicked().getUniqueId())) event.setCancelled(true);
     }
 
     @EventHandler
@@ -30,6 +55,7 @@ public class GuiManager implements Listener {
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        handlers.remove(event.getPlayer().getUniqueId());
+        GuiSession session = handlers.remove(event.getPlayer().getUniqueId());
+        if (session != null) session.handler().onClose(event);
     }
 }

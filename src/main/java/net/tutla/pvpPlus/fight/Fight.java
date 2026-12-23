@@ -2,6 +2,7 @@ package net.tutla.pvpPlus.fight;
 
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.kit.Kit;
+import net.tutla.pvpPlus.stats.FightStats;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -23,6 +24,15 @@ public class Fight {
 
     // Spectators
     private final Set<UUID> spectators = new HashSet<>();
+
+    // Items, projectiles and entities the fighters dropped, shot or placed
+    private final Set<UUID> looseEntities = new HashSet<>();
+
+    // Null while statistics are turned off
+    private FightStats stats = null;
+
+    // The team that won the last round, set a moment before the fight ends
+    private FightTeam decidedWinner = null;
 
     // Bukkit task handle so we can cancel countdowns/timers
     private BukkitTask activeTask = null;
@@ -46,7 +56,13 @@ public class Fight {
     public FightState getState() { return state; }
     public Map<UUID, List<UUID>> getKillLog() { return killLog; }
     public Set<UUID> getSpectators() { return spectators; }
+    public Set<UUID> getLooseEntities() { return looseEntities; }
 
+    public FightStats getStats() { return stats; }
+    public FightTeam getDecidedWinner() { return decidedWinner; }
+
+    public void setStats(FightStats stats) { this.stats = stats; }
+    public void setDecidedWinner(FightTeam winner) { this.decidedWinner = winner; }
     public void setState(FightState state) { this.state = state; }
     public void incrementRound() { currentRound++; }
 

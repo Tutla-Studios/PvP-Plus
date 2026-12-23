@@ -1,0 +1,7 @@
+<div class="w-full shrink-0 flex flex-row items-center gap-1 px-1 py-[2px] bg-slate-800 border border-slate-700 hover:bg-slate-700 active:bg-sky-800">
+  <img src="${proposal.icon}" class="w-4 h-4"></img>
+  <span class="flex-1 text-sm" text="${proposal.player}: ${proposal.kit}"></span>
+  <span class="text-xs text-slate-400" text="${text.rounds}: ${proposal.rounds}"></span>
+  <button class="px-1 text-xs text-center border bg-sky-700 border-sky-400 hover:bg-sky-600 active:bg-sky-800" callback="${proposal.view}" text="${text.view}"></button>
+  <button class="px-1 text-xs text-center border bg-emerald-700 border-emerald-400 hover:bg-emerald-600 active:bg-emerald-800 ${proposal.show-join}" callback="${proposal.join}" text="${text.join-fight}"></button>
+</div>

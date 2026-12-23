@@ -13,7 +13,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.title.Title;
 import org.bukkit.*;
+import org.bukkit.entity.AreaEffectCloud;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scoreboard.*;
@@ -52,6 +58,7 @@ public class FightManager {
      * For FFA each player is their own team.
      */
     public boolean startFight(FightType type, List<FightTeam> teams, Arena arena, Kit kit, int rounds) {
+        if (arena.isInUse()) return false;
         // Validate no one is already in a fight
         for (FightTeam team : teams) {
             for (UUID uuid : team.getMembers()) {
@@ -59,8 +66,17 @@ public class FightManager {
             }
         }
 
+        for (FightTeam team : teams) {
+            for (UUID uuid : team.getMembers()) {
+                PvpPlus.getInstance().getCustomQueue().remove(uuid);
+                Player member = Bukkit.getPlayer(uuid);
+                if (member != null) PvpPlus.getInstance().getQueueManager().checkAndLeave(member);
+            }
+        }
+
         arena.setInUse(true);
         Fight fight = new Fight(type, teams, arena, kit, rounds);
+        fight.setStats(PvpPlus.getInstance().getStatsManager().begin(type, teams, kit));
         fights.put(fight.getId(), fight);
         teams.forEach(team ->
                 team.getMembers().forEach(uuid -> playerFight.put(uuid, fight)));
@@ -76,9 +92,11 @@ public class FightManager {
     private void startRound(Fight fight) {
         fight.incrementRound();
         fight.resetRound();
+        if (fight.getStats() != null) fight.getStats().roundStarted();
         fight.setState(FightState.COUNTDOWN);
 
         fight.getArena().restoreSnapshot();
+        removeLooseEntities(fight);
 
         List<FightTeam> teams = fight.getTeams();
         List<Location> allSpawns = new ArrayList<>(fight.getArena().getTeam1Spawns());
@@ -118,6 +136,8 @@ public class FightManager {
     }
 
     private void setupPlayer(Player p, Location spawn, Fight fight) {
+        // Also puts items on the cursor or in the crafting grid back, so they are saved too
+        p.closeInventory();
         // Save the player's own items and state before the kit replaces them. This only saves
         // once per fight (later rounds keep the first save), and is given back when they leave.
         if (restoreEnabled()) snapshotManager.save(p);
@@ -128,7 +148,8 @@ public class FightManager {
         p.setHealth(20);
         p.setFoodLevel(20);
         p.setSaturation(20);
-        kitManager.applyKit(p, fight.getKit()); // clears the inventory first
+        clearEffects(p);
+        kitManager.applyKit(p, PvpPlus.getInstance().getKitLayouts().arrange(p, fight.getKit())); // clears the inventory first
         p.updateInventory();
     }
 
@@ -171,6 +192,9 @@ public class FightManager {
         FightTeam deadTeam = fight.getTeamOf(killed.getUniqueId());
         if (deadTeam == null) return;
         deadTeam.eliminatePlayer(killed.getUniqueId());
+        if (fight.getStats() != null) {
+            fight.getStats().death(killed.getUniqueId(), killer == null ? null : killer.getUniqueId());
+        }
 
         if (killer != null) {
             fight.logKill(killer.getUniqueId(), killed.getUniqueId());
@@ -219,6 +243,7 @@ public class FightManager {
                 "team", winner.getName(), "scores", getScoreLine(fight));
 
         if (winner.getRoundWins() >= fight.getTotalRounds()) {
+            fight.setDecidedWinner(winner);
             fight.setActiveTask(new BukkitRunnable() {
                 @Override public void run() { endFight(fight, winner); }
             }.runTaskLater(plugin, 60L));
@@ -252,10 +277,14 @@ public class FightManager {
         // If fight is already ending/ended, don't interfere
         if (fight.getState() == FightState.ENDED) return;
 
+        FightTeam decided = fight.getDecidedWinner();
+        if (fight.getStats() != null) fight.getStats().leave(player.getUniqueId(), decided != null);
+
         // Find the winner — works for both FFA and standard fights
         FightTeam winner = findWinnerAfterLeave(fight);
         if (winner != null) {
-            endFight(fight, winner);
+            // Someone who already won the last round keeps the win if they leave before the fight ends
+            endFight(fight, decided != null ? decided : winner);
         } else {
             // Fight continues, just update scoreboard
             updateScoreboard(fight);
@@ -281,6 +310,7 @@ public class FightManager {
     public void endFight(Fight fight, FightTeam winner) {
         fight.setState(FightState.ENDED);
         fight.cancelActiveTask();
+        PvpPlus.getInstance().getStatsManager().save(fight.getStats(), winner);
 
         broadcastTitle(fight,
                 "fight.won-title", "fight.won-subtitle",
@@ -320,6 +350,7 @@ public class FightManager {
         }
 
         fight.getArena().restoreSnapshot();
+        removeLooseEntities(fight);
         fight.getArena().setInUse(false);
         fights.remove(fight.getId());
     }
@@ -366,12 +397,45 @@ public class FightManager {
         return PvpPlus.getInstance().getPluginConfig().getBoolean(ConfigSetting.RESTORE_INVENTORY);
     }
 
+    private void clearEffects(Player p) {
+        for (PotionEffect effect : p.getActivePotionEffects()) p.removePotionEffect(effect.getType());
+    }
+
+    /** Removes what fighters dropped, shot or placed, so kit items can't be collected afterwards. */
+    private void removeLooseEntities(Fight fight) {
+        for (UUID uuid : fight.getLooseEntities()) {
+            Entity entity = Bukkit.getEntity(uuid);
+            if (entity != null) entity.remove();
+        }
+        fight.getLooseEntities().clear();
+
+        Arena arena = fight.getArena();
+        World world = arena.getPos1().getWorld();
+        if (world == null) return;
+        world.getNearbyEntities(arena.getBounds().expand(2), entity -> entity instanceof Item
+                || entity instanceof Projectile
+                || entity instanceof AreaEffectCloud
+                || entity instanceof ExperienceOrb).forEach(Entity::remove);
+    }
+
+    /** The fight whose players dropped, shot or placed this entity, or null. */
+    public Fight getFightOfLoose(Entity entity) {
+        for (Fight fight : fights.values()) {
+            if (fight.getLooseEntities().contains(entity.getUniqueId())) return fight;
+        }
+        return null;
+    }
+
     /** Sends a fighter out of the arena with their pre-fight items and state. */
     private void returnPlayer(Player p, Location exit) {
+        // Kit items on the cursor or in the crafting grid would otherwise come back after the restore
+        p.closeInventory();
+        p.setItemOnCursor(null);
         if (snapshotManager.restore(p) == null) {
             // restore_inventory is off (or nothing was saved): old kit-only behaviour
             p.setGameMode(GameMode.SURVIVAL);
             p.getInventory().clear();
+            clearEffects(p);
         }
         p.teleport(exit);
     }
@@ -419,6 +483,7 @@ public class FightManager {
                 }
             }
             fight.getArena().restoreSnapshot();
+            removeLooseEntities(fight);
             fight.getArena().setInUse(false);
         }
         fights.clear();

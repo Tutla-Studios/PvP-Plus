@@ -185,6 +185,11 @@ public class PartyManager {
         return true;
     }
 
+    public PartyDuelRequest getPendingDuel(Player leader) {
+        Party party = getParty(leader);
+        return party == null ? null : pendingDuels.get(party.getId());
+    }
+
     public boolean hasPendingDuel(Player leader) {
         Party party = getParty(leader);
         return party != null && pendingDuels.containsKey(party.getId());

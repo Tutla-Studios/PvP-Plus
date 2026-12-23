@@ -8,6 +8,7 @@ import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.FightTeam;
 import net.tutla.pvpPlus.fight.FightType;
 import net.tutla.pvpPlus.gui.DuelGui;
+import net.tutla.pvpPlus.gui.menu.KitViewMenu;
 import net.tutla.pvpPlus.kit.KitManager;
 import net.tutla.pvpPlus.party.Party;
 import net.tutla.pvpPlus.party.PartyManager;
@@ -214,6 +215,7 @@ public class PartyCommand extends TutlaCommand {
         }
         if (ctx.args[1].equalsIgnoreCase("accept")) { runDuelAccept(ctx); return; }
         if (ctx.args[1].equalsIgnoreCase("deny"))   { runDuelDeny(ctx);   return; }
+        if (ctx.args[1].equalsIgnoreCase("view"))   { runDuelView(ctx);   return; }
 
         Party myParty = partyManager.getParty(ctx.player);
         if (myParty == null) {
@@ -282,6 +284,19 @@ public class PartyCommand extends TutlaCommand {
             partyManager.broadcastToParty(challenger, "error.fight-start-failed");
             partyManager.broadcastToParty(challenged, "error.fight-start-failed");
         }
+    }
+
+    private void runDuelView(CommandContext ctx) {
+        PartyManager.PartyDuelRequest request = partyManager.getPendingDuel(ctx.player);
+        if (request == null) {
+            ctx.send("error.no-pending", "type", Messages.get("words.party-duel"));
+            return;
+        }
+        if (fightManager.isInFight(ctx.player)) {
+            ctx.send("error.in-fight");
+            return;
+        }
+        new KitViewMenu(ctx.player, request.kit(), null).open();
     }
 
     private void runDuelDeny(CommandContext ctx) {

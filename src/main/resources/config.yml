@@ -23,7 +23,59 @@ ctml_queue_file: ""
 ctml_duel_file: ""
 ctml_kit_select_file: ""
 ctml_arena_select_file: ""
-ctml_hologram_file: "" # used by /pvpholograms
+ctml_hologram_file: "" # queue holograms
+ctml_custom_queue_file: ""
+ctml_my_kits_file: ""
+ctml_kit_settings_file: ""
+ctml_leaderboard_hologram_file: ""
+ctml_stats_hologram_file: ""
+ctml_stats_file: ""
+ctml_stats_kit_file: ""
+ctml_leaderboard_file: ""
+
+# Record every finished fight for /stats, /leaderboard and their holograms.
+# Saved on this server only, in plugins/pvp-plus/stats.db. Turning this off keeps what was recorded.
+stats: false
+
+# Let players make their own kits with /kits, and use them in duels and the custom queue.
+custom_kits: false
+# Kits per player
+custom_kits_max: 5
+# Limits for effects players add to potions and tipped arrows. Normal potions are always allowed.
+custom_kits_potion_level: 2
+custom_kits_potion_minutes: 8
+# Items players can't put in their kits. * stands for any text.
+custom_kits_blocked_items:
+  - "*command_block*"
+  - "structure_block"
+  - "structure_void"
+  - "jigsaw"
+  - "test_block"
+  - "test_instance_block"
+  - "barrier"
+  - "light"
+  - "debug_stick"
+  - "knowledge_book"
+  - "bedrock"
+  - "end_portal_frame"
+  - "*spawner"
+  - "vault"
+  - "*_spawn_egg"
+  - "infested_*"
+  - "chest"
+  - "trapped_chest"
+  - "*copper_chest"
+  - "*chest_minecart"
+  - "*_chest_boat"
+  - "*_chest_raft"
+  - "barrel"
+  - "hopper"
+  - "hopper_minecart"
+  - "dispenser"
+  - "dropper"
+  - "crafter"
+  - "*bundle"
+  - "ominous_bottle"
 
 # Every message the plugin shows. Colours use MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
 #  - Words in <angle brackets> such as <player> or <kit> are filled in by the plugin.
@@ -61,6 +113,9 @@ messages:
     config-failed: "Could not read or save config.yml. Check the console for details."
     ctml-missing: "Holograms need the CraftyTML plugin, which isn't installed."
     ctml-file-not-found: "There is no <yellow><file></yellow> in plugins/pvp-plus/ctml/."
+    stats-disabled: "Statistics are turned off on this server."
+    stats-failed: "Could not read the statistics. Please tell an admin."
+    no-stats: "<yellow><player></yellow> hasn't finished a fight here yet."
     holograms-not-saved: "Could not save holograms.yml. Check the console for details."
     # Fights
     no-arena: "No arenas are available right now."
@@ -85,6 +140,14 @@ messages:
     setup-not-started: "No arena setup in progress. Start one with <yellow>/arena create</yellow>."
     setup-incomplete: "The arena isn't finished. Still needed: <yellow><needed></yellow>"
     hold-item: "Hold an item to set as the kit icon."
+    # Custom kits
+    custom-kits-disabled: "Custom kits are turned off on this server."
+    kit-limit: "You can't have more than <max> kits."
+    kit-empty: "The kit <yellow><kit></yellow> has no items you can use."
+    kit-not-saved: "Could not save that kit. Please tell an admin."
+    no-own-kits: "You have no kits with items yet. Make one with <yellow>/kits</yellow>."
+    proposal-gone: "That player isn't waiting anymore."
+    too-many-effects: "A potion can have at most <max> extra effects."
 
   success:
     deleted: "Deleted <type> <yellow><name></yellow>."
@@ -113,6 +176,9 @@ messages:
     kit-loaded: "Loaded kit <yellow><kit></yellow> into your inventory. <owner>"
     kit-icon-set: "Icon for kit <yellow><kit></yellow> set to <white><item></white>."
     kit-rounds-set: "Kit <yellow><kit></yellow> default rounds set to <white><rounds></white>."
+    custom-kit-created: "Kit <yellow><kit></yellow> created. <gray>Rename it with <white>/kits rename <kit> \\<name></white>."
+    custom-kit-renamed: "Renamed <yellow><kit></yellow> to <yellow><name></yellow>."
+    layout-saved: "Your layout of <yellow><kit></yellow> was saved."
     # Parties
     party-created: "Party created! Invite players with <yellow>/party invite</yellow>."
     party-invite-sent: "Invite sent to <yellow><player></yellow>."
@@ -120,6 +186,7 @@ messages:
     # Fights
     duel-sent: "Duel request sent to <yellow><player></yellow>. <gray>(30s to accept)"
     queue-joined: "Joined queue for <yellow><kit></yellow>!"
+    proposal-added: "You are waiting for someone to fight you with <yellow><kit></yellow>."
     fight-started: "Fight started!"
     items-restored: "Your items from before your last fight were given back."
 
@@ -140,6 +207,7 @@ messages:
     duel-requests-disabled: "Duel requests <red>disabled</red>."
     # Queue and spectating
     queue-left: "You have left the queue for <white><kit></white>."
+    proposal-withdrawn: "You are no longer waiting in the custom queue."
     spectating: "<gray>Spectating fight. Use <white>/leavefight</white> to exit."
     spectating-stopped: "Left spectator mode."
     # Parties
@@ -152,6 +220,8 @@ messages:
       - "<yellow><player> <green>challenged you to a duel!"
       - "<gray>Kit: <white><kit> <gray>| Rounds: <white><rounds>"
       - "<gray>Use <white>/duel accept</white> or <white>/duel deny</white>."
+    # Buttons sent below the message above
+    actions: "<aqua><click:run_command:'/duel view'>[View kit]</click> <green><click:run_command:'/duel accept'>[Accept]</click> <red><click:run_command:'/duel deny'>[Deny]</click>"
 
   party:
     # Put in front of everything sent to a whole party, including party chat
@@ -172,6 +242,8 @@ messages:
       - "<yellow><player>'s party challenged you to a duel!"
       - "<gray>Kit: <white><kit> <gray>| Rounds: <white><rounds>"
       - "<gray>Leader: use <white>/party duel accept</white> or <white>/party duel deny</white>."
+    # Buttons sent to the leader below the message above
+    duel-actions: "<aqua><click:run_command:'/party duel view'>[View kit]</click> <green><click:run_command:'/party duel accept'>[Accept]</click> <red><click:run_command:'/party duel deny'>[Deny]</click>"
     duel-accepted: "<green>Party duel accepted! Get ready."
     list-header: "<dark_aqua>--- Party Members ---"
     list-leader: "<status> <white><player> <gold>[Leader]"
@@ -228,8 +300,28 @@ messages:
     owner-player: "<gray>[player]"
 
   hologram:
-    list-header: "<green>--- Queue Holograms ---"
-    list-entry: "<white><hologram> <gray>| <location> in <world>"
+    list-header: "<green>--- Holograms ---"
+    list-entry: "<white><hologram> <gray>(<template>) | <location> in <world>"
+
+  stats:
+    all-kits: "All kits"
+    custom-kits: "Custom kits"
+    won: "Won"
+    lost: "Lost"
+    ago: "<time> ago"
+    names:
+      wins: "Wins"
+      winrate: "Win rate"
+      streak: "Win streak"
+      best-streak: "Best win streak"
+      kills: "Kills"
+      kdr: "K/D"
+      damage: "Damage (hearts)"
+      playtime: "Time in fights"
+    periods:
+      all: "All time"
+      month: "Last 30 days"
+      week: "Last 7 days"
 
   settings:
     list-header: "<gold>--- PvP Settings ---"
@@ -246,6 +338,19 @@ messages:
       ctml_kit_select_file: "Your own kit select screen"
       ctml_arena_select_file: "Your own arena select screen"
       ctml_hologram_file: "Your own queue hologram"
+      ctml_custom_queue_file: "Your own custom queue screen"
+      ctml_my_kits_file: "Your own screen for a player's kits"
+      ctml_kit_settings_file: "Your own kit settings screen"
+      ctml_leaderboard_hologram_file: "Your own leaderboard hologram"
+      ctml_stats_hologram_file: "Your own statistics hologram"
+      ctml_stats_file: "Your own statistics screen"
+      ctml_stats_kit_file: "Your own screen for the statistics of one kit"
+      ctml_leaderboard_file: "Your own leaderboard screen"
+      stats: "Record fights for /stats and /leaderboard"
+      custom_kits: "Let players make and fight with their own kits"
+      custom_kits_max: "Custom kits per player"
+      custom_kits_potion_level: "Highest level of effects added to potions"
+      custom_kits_potion_minutes: "Longest duration of effects added to potions"
 
   # Text in CTML screens and holograms, used in .ctml files as ${text.queue-title} and so on.
   # Plain text, colours are set in the .ctml file.
@@ -268,17 +373,67 @@ messages:
     close: "Close"
     join-queue: "Join queue"
     leave-queue: "Leave queue"
+    view: "View"
+    custom: "Custom"
+    yours: "yours"
+    my-kits-title: "My kits"
+    custom-queue-title: "Custom queue"
+    new-kit: "New kit"
+    copy-kit: "Copy a kit"
+    layouts: "Change the layout of server kits"
+    edit: "Edit"
+    copy: "Copy"
+    delete: "Delete"
+    icon: "Icon"
+    edit-contents: "Edit contents"
+    back: "Back"
+    rename-hint: "Rename with /kits rename"
+    propose: "Propose a kit"
+    withdraw: "Withdraw"
+    refresh: "Refresh"
+    join-fight: "Join fight"
+    stats-title: "Statistics"
+    leaderboard-title: "Leaderboard"
+    my-stats-title: "Your statistics"
+    loading: "Loading..."
+    nobody-ranked: "Nobody is ranked yet"
+    stats-failed: "Could not read the statistics"
+    wins: "Wins"
+    losses: "Losses"
+    winrate: "Win rate"
+    streak: "Streak"
+    best: "Best"
+    party-fights: "Party fights"
+    rounds-won: "Rounds won"
+    kills: "Kills"
+    deaths: "Deaths"
+    kdr: "K/D"
+    dealt: "Hearts dealt"
+    taken: "Hearts taken"
+    hits: "Hits"
+    combo: "Best combo"
+    totems: "Totems popped"
+    playtime: "Time in fights"
+    fights: "Fights"
+    recent: "Recent fights"
+    you: "You"
+    my-stats: "My stats"
+    details: "Details"
+    against: "vs"
 
   gui:
     previous: "<green>← Previous Page"
     next: "<green>Next Page →"
     close: "<red>Close"
+    back: "<red>Back"
     kit-select:
       title: "<dark_aqua>Select Kit <gray>(Page <page>/<pages>)"
       name: "<yellow><kit>"
       lore:
         - "<gray>Rounds: <white><rounds>"
         - "<gray>Click to select"
+      own: "<gold>Your kit"
+      view-hint: "<dark_gray>Right click to view"
     arena-select:
       title: "<dark_aqua>Select Arena <gray>(Page <page>/<pages>)"
       name-available: "<green><arena>"
@@ -302,6 +457,10 @@ messages:
         - "<gray>Players in queue: <white><count>"
         - "<gray>Rounds: <white><rounds>"
         - "<green>Someone is waiting! Click to join."
+      custom-name: "<gold>Custom"
+      custom-lore:
+        - "<gray>Players waiting: <white><count>"
+        - "<gray>Fight with kits made by players"
     duel:
       title: "<gold>⚔ Configure Duel"
       kit: "<aqua>Kit: <white><kit>"
@@ -320,3 +479,298 @@ messages:
       start-lore-teams:
         - "<gray>Teams: <white><count>"
         - "<gray>Type: <white><type>"
+
+    # Below, the first line is the name of the item and the rest is its description
+    kit-view:
+      title: "<dark_aqua>Kit: <white><kit>"
+      info:
+        - "<yellow><kit>"
+        - "<gray>Rounds: <white><rounds>"
+        - "<gray>Made by: <white><owner>"
+      owner-server: "the server"
+      shulker-hint: "<dark_gray>Click to look inside"
+      shulker-title: "<dark_aqua>Shulker box"
+    my-kits:
+      title: "<gold>My kits"
+      info:
+        - "<gold>Your kits: <white><count>/<max>"
+        - "<gray>Rename with <white>/kits rename"
+      kit:
+        - "<yellow><kit>"
+        - "<gray>Rounds: <white><rounds>"
+        - "<gray>Left click: <white>edit"
+        - "<gray>Right click: <white>view"
+        - "<gray>Shift + left click: <white>copy"
+        - "<gray>Shift + right click: <red>delete"
+      new: "<green>New empty kit"
+      copy:
+        - "<aqua>Copy a kit"
+        - "<gray>Start from a server kit or one of yours"
+      layouts:
+        - "<yellow>Change layouts"
+        - "<gray>Move the items of a server kit around"
+    layout:
+      title: "<gold>Layout: <white><kit>"
+      item-hint: "<dark_gray>Click to move"
+      selected-hint: "<yellow>Click another slot to swap"
+      armor-hint: "<dark_gray>Armor can't be moved"
+      empty: "<gray>Empty"
+      empty-hotbar: "<white>Hotbar"
+      reset: "<yellow>Back to the normal layout"
+    kit-settings:
+      title: "<gold>Kit: <white><kit>"
+      name:
+        - "<yellow><kit>"
+        - "<gray>Rename with <white>/kits rename <kit>"
+      contents: "<green>Edit contents"
+      rounds:
+        - "<aqua>First to: <white><rounds>"
+        - "<gray>Left click: <white>+1"
+        - "<gray>Right click: <white>-1"
+        - "<gray>Shift: <white>5 at once"
+      icon:
+        - "<aqua>Icon"
+        - "<gray>Click to change"
+      view: "<aqua>View kit"
+    custom-queue:
+      title: "<gold>⚔ Custom queue"
+      proposal:
+        - "<yellow><player>"
+        - "<gray>Kit: <white><kit>"
+        - "<gray>Rounds: <white><rounds>"
+        - "<green>Left click to join the fight"
+        - "<aqua>Right click to view the kit"
+      own:
+        - "<yellow>You"
+        - "<gray>Kit: <white><kit>"
+        - "<gray>Rounds: <white><rounds>"
+        - "<aqua>Right click to view the kit"
+      propose:
+        - "<green>Propose a kit"
+        - "<gray>Wait here until someone joins your fight"
+      withdraw: "<red>Stop waiting"
+    confirm:
+      title: "<red>Delete <kit>?"
+      delete:
+        - "<red>Delete <kit>"
+        - "<gray>This can't be undone"
+      keep: "<green>Keep it"
+    editor:
+      title: "<gold>Edit <kit>"
+      shulker-title: "<gold>Edit shulker box"
+      empty: "<gray>Click to add an item"
+      empty-hotbar:
+        - "<white>Hotbar"
+        - "<gray>Click to add an item"
+      empty-offhand: "<yellow>Offhand"
+      empty-helmet: "<aqua>Helmet"
+      empty-chestplate: "<aqua>Chestplate or elytra"
+      empty-leggings: "<aqua>Leggings"
+      empty-boots: "<aqua>Boots"
+      item-hint:
+        - "<dark_gray>Left click: move"
+        - "<dark_gray>Right click: options"
+        - "<dark_gray>Shift click: remove"
+      selected-hint:
+        - "<yellow>Click a slot to move it there"
+        - "<yellow>Right click an empty slot to place a copy"
+        - "<yellow>Click again for options"
+      save: "<green>Save"
+      cancel:
+        - "<red>Cancel"
+        - "<gray>Your changes are lost"
+      clear:
+        - "<red>Clear everything"
+        - "<gray>Shift click to confirm"
+      help:
+        - "<gold>Help"
+        - "<gray>Click an empty slot to add an item."
+        - "<gray>Options hold amounts, enchantments, potions,"
+        - "<gray>armor trims and the contents of shulker boxes."
+        - "<gray>Closing this menu saves."
+    picker:
+      title: "<gold>Kit room"
+      item-hint:
+        - "<dark_gray>Left click: one"
+        - "<dark_gray>Right click: full stack"
+      category-hint: "<dark_gray>Click to open"
+      categories:
+        kit-gear: "<gold>Gear from popular kits"
+        weapons: "<red>Weapons"
+        ranged: "<red>Bows and throwables"
+        arrows: "<red>Arrows"
+        armor: "<aqua>Armor"
+        tools: "<blue>Tools"
+        explosives: "<light_purple>Crystals and explosives"
+        potions: "<dark_purple>Potions"
+        food: "<gold>Food"
+        essentials: "<yellow>Totems, pearls and buckets"
+        travel: "<aqua>Elytra, boats and mounts"
+        shulkers: "<light_purple>Shulker boxes"
+        special-blocks: "<green>Blocks with special properties"
+        building: "<green>Building blocks"
+        decoration: "<green>Decoration and colors"
+        nature: "<green>Nature"
+        redstone: "<red>Redstone"
+        misc: "<gray>Miscellaneous"
+      properties:
+        slippery: "<aqua>Slippery"
+        brittle: "<aqua>Breaks when stood on"
+        bouncy: "<aqua>Bouncy"
+        slowing: "<aqua>Slows players down"
+        climbable: "<aqua>Climbable"
+        hurts: "<aqua>Hurts players who touch or land on it"
+        lifts: "<aqua>Slow to walk on, lifts players in water"
+        soft-landing: "<aqua>Softens falls"
+        falls: "<aqua>Affected by gravity"
+        blast-proof: "<aqua>Survives explosions"
+      stew: "<gray>Effect: <white><effect>"
+    options:
+      title: "<gold>Item options"
+      amount: "<white><change>"
+      full-stack: "<white>Full stack (<max>)"
+      enchantment-on:
+        - "<light_purple><enchantment>"
+        - "<gray>Level: <white><level>/<max>"
+      enchantment-off:
+        - "<gray><enchantment>"
+        - "<gray>Highest level: <white><max>"
+      enchantment-conflict:
+        - "<red><enchantment>"
+        - "<gray>Replaces <white><other>"
+      enchantment-hint:
+        - "<dark_gray>Left click: +1, right click: -1"
+        - "<dark_gray>Shift + left click: highest level"
+        - "<dark_gray>Shift + right click: remove"
+      potion: "<dark_purple>Mix a potion"
+      stronger:
+        - "<yellow>Stronger"
+        - "<gray>Raises the level"
+      stronger-unavailable: "<gray>This potion has no stronger version"
+      longer:
+        - "<red>Longer"
+        - "<gray>Raises the duration"
+      longer-unavailable: "<gray>This potion has no longer version"
+      form:
+        - "<aqua>Change form"
+        - "<gray>Click for: <white><form>"
+      firework: "<light_purple>Edit firework"
+      trim: "<aqua>Armor trim"
+      shulker: "<light_purple>Edit what's inside"
+      fill:
+        - "<yellow>Fill empty slots"
+        - "<gray>Puts a copy in every empty slot"
+      remove: "<red>Remove item"
+    potion:
+      title: "<dark_purple>Mix a potion"
+      mixed-name: "Custom mix"
+      single-name: "<effect>"
+      form-drink: "<aqua>Drinkable"
+      form-splash: "<aqua>Splash"
+      form-lingering: "<aqua>Lingering"
+      show-stronger: "<yellow>Stronger potions"
+      show-longer: "<red>Longer potions"
+      toggle-hint: "<dark_gray>Click to turn on or off"
+      effects: "<light_purple>Extra effects"
+      bases: "<aqua>Base potion"
+      clear: "<red>Remove extra effects"
+      base-hint: "<dark_gray>Click to use"
+      instant: "instant"
+      effect-off: "<gray><effect>"
+      effect-on:
+        - "<light_purple><effect> <level>"
+        - "<gray>Duration: <white><duration>"
+      effect-hint:
+        - "<dark_gray>Left click: add, then level (up to <max>)"
+        - "<dark_gray>Right click: duration"
+        - "<dark_gray>Shift click: remove"
+    firework:
+      title: "<light_purple>Firework"
+      flight:
+        - "<yellow>Flight time: <white><flight>/<max>"
+        - "<gray>Click to change"
+      stars:
+        - "<yellow>Stars: <white><stars>/<max>"
+        - "<gray>More stars do more damage from a crossbow"
+        - "<gray>Left click: <white>+1<gray>, right click: <white>-1"
+      shape:
+        - "<yellow>Shape: <white><shape>"
+        - "<gray>Click to change"
+      trail: "<yellow>Trail"
+      flicker: "<yellow>Twinkle"
+      color: "<gray><color>"
+      color-chosen: "<green><color> <gray>(selected)"
+    trim:
+      title: "<aqua>Armor trim"
+      remove: "<red>No trim"
+      all:
+        - "<green>Use on all armor"
+        - "<gray>Gives every piece here the same trim"
+      option: "<gray><trim>"
+      chosen: "<green><trim> <gray>(selected)"
+    stats:
+      title: "<gold>Statistics: <white><player>"
+      kit-title: "<gold><player>: <white><kit>"
+      overall:
+        - "<yellow><player>"
+        - "<gray>Wins: <white><wins> <dark_gray>| <gray>Losses: <white><losses> <dark_gray>(<winrate>)"
+        - "<gray>Win streak: <white><streak> <dark_gray>(best <best-streak>)"
+        - "<gray>Party fights: <white><party-wins> <gray>won, <white><party-losses> <gray>lost"
+        - "<gray>Rounds won: <white><rounds-won>"
+        - "<gray>Kills: <white><kills> <dark_gray>| <gray>Deaths: <white><deaths> <dark_gray>(K/D <kdr>)"
+        - "<gray>Hearts dealt: <white><dealt> <dark_gray>| <gray>taken: <white><taken>"
+        - "<gray>Hits: <white><hits> <dark_gray>(best combo <combo>)"
+        - "<gray>Totems popped: <white><totems>"
+        - "<gray>Time in fights: <white><playtime>"
+      kit-details:
+        - "<yellow><kit>"
+        - "<gray>Wins: <white><wins> <dark_gray>| <gray>Losses: <white><losses> <dark_gray>(<winrate>)"
+        - "<gray>Win streak: <white><streak> <dark_gray>(best <best-streak>)"
+        - "<gray>Party fights: <white><party-wins> <gray>won, <white><party-losses> <gray>lost"
+        - "<gray>Rounds won: <white><rounds-won>"
+        - "<gray>Kills: <white><kills> <dark_gray>| <gray>Deaths: <white><deaths> <dark_gray>(K/D <kdr>)"
+        - "<gray>Hearts dealt: <white><dealt> <dark_gray>| <gray>taken: <white><taken>"
+        - "<gray>Hits: <white><hits> <dark_gray>(best combo <combo>)"
+        - "<gray>Totems popped: <white><totems>"
+        - "<gray>Time in fights: <white><playtime>"
+      kit:
+        - "<yellow><kit>"
+        - "<gray>Wins: <white><wins> <dark_gray>| <gray>Losses: <white><losses> <dark_gray>(<winrate>)"
+        - "<gray>Win streak: <white><streak> <dark_gray>(best <best-streak>)"
+        - "<gray>K/D: <white><kdr>"
+        - "<yellow>Click for details"
+      recent: "<yellow>Recent fights"
+      leaderboard: "<gold>Leaderboard"
+      fight-won:
+        - "<green>Won <score>-<other-score> <gray>against <white><opponents>"
+        - "<gray>Kit: <white><kit>"
+        - "<dark_gray><age>"
+      fight-lost:
+        - "<red>Lost <score>-<other-score> <gray>against <white><opponents>"
+        - "<gray>Kit: <white><kit>"
+        - "<dark_gray><age>"
+    leaderboard:
+      title: "<gold>Leaderboard"
+      info:
+        - "<gold><stat>"
+        - "<gray>Kit: <white><kit>"
+        - "<gray>Period: <white><period>"
+      place:
+        - "<gold>#<rank> <white><player>"
+        - "<gray><stat>: <white><value>"
+        - "<dark_gray>Click for statistics"
+      own:
+        - "<green>You are #<rank>"
+        - "<gray><stat>: <white><value>"
+      unranked: "<gray>You aren't ranked here yet"
+      status: "<gray><status>"
+      stat:
+        - "<yellow>Sorted by: <white><stat>"
+        - "<gray>Click to change"
+      kit:
+        - "<yellow>Kit: <white><kit>"
+        - "<gray>Click to change"
+      period:
+        - "<yellow>Period: <white><period>"
+        - "<gray>Click to change"
+      my-stats: "<green>My statistics"

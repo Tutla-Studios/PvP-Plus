@@ -7,16 +7,24 @@ import net.tutla.pvpPlus.arena.ArenaManager;
 import net.tutla.pvpPlus.duel.DuelManager;
 import net.tutla.pvpPlus.gui.ArenaSelectGui;
 import net.tutla.pvpPlus.gui.DuelGui;
+import net.tutla.pvpPlus.gui.GuiManager;
 import net.tutla.pvpPlus.gui.KitSelectGui;
 import net.tutla.pvpPlus.gui.QueueGui;
+import net.tutla.pvpPlus.gui.menu.CustomQueueMenu;
+import net.tutla.pvpPlus.gui.menu.KitSettingsMenu;
+import net.tutla.pvpPlus.gui.menu.KitViewMenu;
+import net.tutla.pvpPlus.gui.menu.MyKitsMenu;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.kit.KitManager;
+import net.tutla.pvpPlus.kit.PlayerKits;
 import net.tutla.pvpPlus.message.Messages;
+import net.tutla.pvpPlus.queue.CustomQueue;
 import net.tutla.pvpPlus.queue.QueueManager;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
@@ -31,19 +39,109 @@ public final class CtmlMenus {
     public static boolean openQueue(Player player, QueueManager queueManager, KitManager kitManager) {
         CtmlPage page = CtmlPage.load(CtmlPageType.QUEUE, player);
         if (page == null) return false;
-        addKits(page, sortedKits(kitManager), queueManager, kit -> {
-            close(player);
-            QueueGui.join(player, kit, queueManager);
-        });
+        List<KitRow> rows = new ArrayList<>();
+        for (Kit kit : sortedKits(kitManager)) {
+            rows.add(new KitRow(kit, queueManager.getQueueSize(kit.getName()), () -> {
+                close(player);
+                QueueGui.join(player, kit, queueManager);
+            }, () -> new KitViewMenu(player, kit, () -> QueueGui.open(player, queueManager, kitManager)).open()));
+        }
+        if (PlayerKits.isEnabled()) rows.add(customRow(player));
+        addKits(page, rows);
         open(player, CtmlPageType.QUEUE, page);
         return true;
     }
 
-    public static boolean openKitSelect(Player player, KitManager kitManager, Consumer<Kit> onSelect) {
+    public static boolean openKitSelect(Player player, List<Kit> kits, Consumer<Kit> onSelect) {
         CtmlPage page = CtmlPage.load(CtmlPageType.KIT_SELECT, player);
         if (page == null) return false;
-        addKits(page, sortedKits(kitManager), PvpPlus.getInstance().getQueueManager(), onSelect);
+        QueueManager queueManager = PvpPlus.getInstance().getQueueManager();
+        addKits(page, kits.stream().map(kit -> new KitRow(kit,
+                kit.isPlayerMade() ? 0 : queueManager.getQueueSize(kit.getName()),
+                () -> onSelect.accept(kit),
+                () -> new KitViewMenu(player, kit, () -> KitSelectGui.openFrom(player, kits, 0, onSelect)).open()
+        )).toList());
         open(player, CtmlPageType.KIT_SELECT, page);
+        return true;
+    }
+
+    public static boolean openMyKits(Player player) {
+        CtmlPage page = CtmlPage.load(CtmlPageType.MY_KITS, player);
+        if (page == null) return false;
+        List<Kit> kits = List.copyOf(PvpPlus.getInstance().getPlayerKits().list(player));
+        List<KitRow> rows = new ArrayList<>();
+        for (int i = 0; i < kits.size(); i++) {
+            Kit kit = kits.get(i);
+            page.put("kit." + i + ".copy", "copy." + i);
+            page.put("kit." + i + ".delete", "delete." + i);
+            page.on("copy." + i, () -> MyKitsMenu.duplicate(player, kit));
+            page.on("delete." + i, () -> MyKitsMenu.askDelete(player, kit));
+            rows.add(new KitRow(kit, 0, () -> KitSettingsMenu.show(player, kit), () -> MyKitsMenu.view(player, kit)));
+        }
+        page.put("count", kits.size());
+        page.put("max", MyKitsMenu.max());
+        page.on("new", () -> MyKitsMenu.createEmpty(player));
+        page.on("layouts", () -> MyKitsMenu.chooseLayout(player));
+        page.on("copy-kit", () -> MyKitsMenu.chooseCopy(player));
+        addKits(page, rows);
+        open(player, CtmlPageType.MY_KITS, page);
+        return true;
+    }
+
+    public static boolean openKitSettings(Player player, Kit kit) {
+        CtmlPage page = CtmlPage.load(CtmlPageType.KIT_SETTINGS, player);
+        if (page == null) return false;
+        page.put("kit.name", kit.getName());
+        page.put("kit.icon", icon(kit));
+        page.put("kit.rounds", kit.getDefaultRounds());
+        page.on("rounds-up", () -> {
+            KitSettingsMenu.addRounds(player, kit, 1);
+            page.put("kit.rounds", kit.getDefaultRounds());
+        });
+        page.on("rounds-down", () -> {
+            KitSettingsMenu.addRounds(player, kit, -1);
+            page.put("kit.rounds", kit.getDefaultRounds());
+        });
+        page.on("contents", () -> KitSettingsMenu.editContents(player, kit));
+        page.on("change-icon", () -> KitSettingsMenu.chooseIcon(player, kit));
+        page.on("view", () -> KitSettingsMenu.view(player, kit));
+        page.on("back", () -> MyKitsMenu.show(player));
+        open(player, CtmlPageType.KIT_SETTINGS, page);
+        return true;
+    }
+
+    public static boolean openCustomQueue(Player player) {
+        CtmlPage page = CtmlPage.load(CtmlPageType.CUSTOM_QUEUE, player);
+        if (page == null) return false;
+        CustomQueue queue = PvpPlus.getInstance().getCustomQueue();
+        List<CustomQueue.Proposal> proposals = queue.getProposals();
+        for (int i = 0; i < proposals.size(); i++) {
+            CustomQueue.Proposal proposal = proposals.get(i);
+            String row = "proposal." + i + ".";
+            page.put(row + "player", proposal.playerName());
+            page.put(row + "kit", proposal.kit().getName());
+            page.put(row + "icon", icon(proposal.kit()));
+            page.put(row + "rounds", proposal.kit().getDefaultRounds());
+            page.put(row + "show-join", proposal.player().equals(player.getUniqueId()) ? "hidden" : "");
+            page.put(row + "join", "join." + i);
+            page.put(row + "view", "view." + i);
+            page.on("join." + i, () -> {
+                if (!queue.join(player, proposal)) CustomQueueMenu.show(player); // shows who is still waiting
+            });
+            page.on("view." + i, () -> CustomQueueMenu.view(player, proposal));
+        }
+        page.addRows(proposals.size());
+        page.put("propose-label", Messages.getPlain(queue.isWaiting(player) ? "ctml.withdraw" : "ctml.propose"));
+        page.on("propose", () -> {
+            if (queue.isWaiting(player)) {
+                queue.withdraw(player);
+                CustomQueueMenu.show(player);
+            } else {
+                CustomQueueMenu.choosePropose(player);
+            }
+        });
+        page.on("refresh", () -> CustomQueueMenu.show(player));
+        open(player, CtmlPageType.CUSTOM_QUEUE, page);
         return true;
     }
 
@@ -113,8 +211,9 @@ public final class CtmlMenus {
         CraftytmlPaper.windows().close(player);
     }
 
-    private static void open(Player player, CtmlPageType type, CtmlPage page) {
+    static void open(Player player, CtmlPageType type, CtmlPage page) {
         page.on("close", () -> close(player));
+        if (GuiManager.hasMenu(player)) player.closeInventory();
         CraftytmlPaper.windows().open(player, "pvpplus-" + type.fileName, page.tree(), page.ctx());
     }
 
@@ -128,18 +227,31 @@ public final class CtmlMenus {
                 .toList();
     }
 
-    static void addKits(CtmlPage page, List<Kit> kits, QueueManager queueManager, Consumer<Kit> onSelect) {
-        for (int i = 0; i < kits.size(); i++) {
-            Kit kit = kits.get(i);
-            String row = "kit." + i + ".";
-            page.put(row + "name", kit.getName());
-            page.put(row + "icon", icon(kit));
-            page.put(row + "rounds", kit.getDefaultRounds());
-            page.put(row + "waiting", queueManager.getQueueSize(kit.getName()));
-            page.put(row + "select", "select." + i);
-            page.on("select." + i, () -> onSelect.accept(kit));
+    /** One row in a list of kits. The kit is null for the row that leads to the custom queue. */
+    record KitRow(Kit kit, int waiting, Runnable select, Runnable view) {}
+
+    static KitRow customRow(Player player) {
+        return new KitRow(null, PvpPlus.getInstance().getCustomQueue().size(),
+                () -> CustomQueueMenu.show(player), () -> {});
+    }
+
+    static void addKits(CtmlPage page, List<KitRow> rows) {
+        for (int i = 0; i < rows.size(); i++) {
+            KitRow row = rows.get(i);
+            Kit kit = row.kit();
+            String prefix = "kit." + i + ".";
+            page.put(prefix + "name", kit != null ? kit.getName() : Messages.getPlain("ctml.custom"));
+            page.put(prefix + "icon", kit != null ? icon(kit) : "minecraft:crafting_table");
+            page.put(prefix + "rounds", kit != null ? kit.getDefaultRounds() : "-");
+            page.put(prefix + "waiting", row.waiting());
+            page.put(prefix + "owner", kit != null && kit.isPlayerMade() ? Messages.getPlain("ctml.yours") : "");
+            page.put(prefix + "show-view", kit != null ? "" : "hidden");
+            page.put(prefix + "select", "select." + i);
+            page.put(prefix + "view", "view." + i);
+            page.on("select." + i, row.select());
+            page.on("view." + i, row.view());
         }
-        page.addRows(kits.size());
+        page.addRows(rows.size());
     }
 
     /** What an img needs as its src to show the kit's icon. */

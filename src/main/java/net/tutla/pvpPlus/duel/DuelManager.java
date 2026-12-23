@@ -52,12 +52,11 @@ public class DuelManager {
         if (duelToggleOff.contains(challenged.getUniqueId())) return SendResult.REQUESTS_DISABLED;
         if (pendingRequests.containsKey(challenged.getUniqueId())) return SendResult.ALREADY_PENDING;
 
-        Arena selectedArena = arena != null ? arena : arenaManager.getAvailableArena().orElse(null);
-        if (selectedArena == null) return SendResult.NO_ARENA;
+        if (arena == null && arenaManager.getAvailableArena().isEmpty()) return SendResult.NO_ARENA;
 
         DuelRequest request = new DuelRequest(
                 challenger.getUniqueId(), challenged.getUniqueId(),
-                kit, selectedArena, rounds,
+                kit, arena, rounds,
                 System.currentTimeMillis() + 30_000L
         );
         pendingRequests.put(challenged.getUniqueId(), request);
@@ -66,7 +65,7 @@ public class DuelManager {
         new BukkitRunnable() {
             @Override public void run() {
                 DuelRequest current = pendingRequests.get(challenged.getUniqueId());
-                if (current != null && current.challenger().equals(challenger.getUniqueId())) {
+                if (current == request) {
                     pendingRequests.remove(challenged.getUniqueId());
                     if (challenger.isOnline())
                         Messages.send(challenger, "info.duel-request-expired-sender", "player", challenged.getName());
@@ -90,12 +89,16 @@ public class DuelManager {
         Player challenger = Bukkit.getPlayer(req.challenger());
         if (challenger == null) return false;
 
+        // Another fight may have taken an arena since the request was sent
+        Arena arena = req.arena() != null ? req.arena() : arenaManager.getAvailableArena().orElse(null);
+        if (arena == null) return false;
+
         List<FightTeam> teams = List.of(
                 new FightTeam(challenger.getName(), List.of(challenger.getUniqueId())),
                 new FightTeam(challenged.getName(), List.of(challenged.getUniqueId()))
         );
 
-        return fightManager.startFight(FightType.DUEL, teams, req.arena(), req.kit(), req.rounds());
+        return fightManager.startFight(FightType.DUEL, teams, arena, req.kit(), req.rounds());
     }
 
     public boolean denyDuel(Player challenged) {

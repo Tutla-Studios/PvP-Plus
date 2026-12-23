@@ -32,6 +32,8 @@ public class PvpSettingsCommand extends TutlaCommand {
                         .setValues(List.of("true", "false"));
                 case LOCATION -> new CommandTabAutoComplete(setting.key, List.of(), "<values>")
                         .setValues(List.of("here", "clear"));
+                case NUMBER -> new CommandTabAutoComplete(setting.key, List.of(), "<values>")
+                        .setValues(List.of(String.valueOf(setting.defaultValue)));
                 case CTML_FILE -> new CommandTabAutoComplete(setting.key, List.of(), "<ctml>");
             });
         }
@@ -66,7 +68,7 @@ public class PvpSettingsCommand extends TutlaCommand {
 
         if (ctx.args[0].equalsIgnoreCase("reload")) {
             sendResult(ctx, config.load(), "success.config-reloaded");
-            PvpPlus.getInstance().getHologramManager().respawnAll();
+            PvpPlus.getInstance().onSettingsChanged();
             return true;
         }
 
@@ -81,6 +83,7 @@ public class PvpSettingsCommand extends TutlaCommand {
         switch (setting.type) {
             case LOCATION -> handleLocation(ctx, setting, config);
             case BOOLEAN -> handleBoolean(ctx, setting, config);
+            case NUMBER -> handleNumber(ctx, setting, config);
             case CTML_FILE -> handleCtmlFile(ctx, setting, config);
         }
         return true;
@@ -111,6 +114,23 @@ public class PvpSettingsCommand extends TutlaCommand {
         boolean saved = config.setBoolean(setting, boolValue);
         sendResult(ctx, saved, "success.setting-set",
                 "setting", setting.key, "value", config.describe(setting));
+        PvpPlus.getInstance().onSettingsChanged();
+    }
+
+    private void handleNumber(CommandContext ctx, ConfigSetting setting, PluginConfig config) {
+        int value;
+        try {
+            value = Integer.parseInt(ctx.args[1]);
+        } catch (NumberFormatException e) {
+            value = Integer.MIN_VALUE;
+        }
+        if (value < setting.min || value > setting.max) {
+            ctx.send("error.invalid-value", "value", ctx.args[1], "expected", setting.min + "-" + setting.max);
+            return;
+        }
+        boolean saved = config.setInt(setting, value);
+        sendResult(ctx, saved, "success.setting-set",
+                "setting", setting.key, "value", config.describe(setting));
     }
 
     private void handleCtmlFile(CommandContext ctx, ConfigSetting setting, PluginConfig config) {
@@ -122,7 +142,7 @@ public class PvpSettingsCommand extends TutlaCommand {
         boolean saved = config.setString(setting, file);
         sendResult(ctx, saved, "success.setting-set",
                 "setting", setting.key, "value", config.describe(setting));
-        PvpPlus.getInstance().getHologramManager().respawnAll();
+        PvpPlus.getInstance().onSettingsChanged();
     }
 
     private void sendResult(CommandContext ctx, boolean saved, String path, Object... placeholders) {

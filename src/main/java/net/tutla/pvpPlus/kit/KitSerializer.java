@@ -3,6 +3,8 @@ package net.tutla.pvpPlus.kit;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
@@ -30,9 +32,15 @@ public class KitSerializer {
     // -------------------------------------------------------------------------
 
     public void save(Kit kit) {
-        File file = fileFor(kit);
+        write(kit, fileFor(kit));
+    }
+
+    /** Writes to a temporary file first, so a crash can't leave a half-written kit. */
+    public boolean write(Kit kit, File file) {
+        file.getParentFile().mkdirs();
+        File temp = new File(file.getParentFile(), file.getName() + ".tmp");
         try (DataOutputStream out = new DataOutputStream(
-                new GZIPOutputStream(new FileOutputStream(file)))) {
+                new GZIPOutputStream(new FileOutputStream(temp)))) {
 
             out.writeInt(FORMAT_VERSION);
             out.writeBoolean(kit.isPlayerMade());
@@ -51,6 +59,14 @@ public class KitSerializer {
 
         } catch (IOException e) {
             log.severe("Failed to save kit " + kit.getName() + ": " + e.getMessage());
+            return false;
+        }
+        try {
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException e) {
+            log.severe("Failed to save kit " + kit.getName() + ": " + e.getMessage());
+            return false;
         }
     }
 
@@ -83,7 +99,7 @@ public class KitSerializer {
         }
     }
 
-    private Kit loadFrom(File file) throws IOException {
+    Kit loadFrom(File file) throws IOException {
         try (DataInputStream in = new DataInputStream(
                 new GZIPInputStream(new FileInputStream(file)))) {
 

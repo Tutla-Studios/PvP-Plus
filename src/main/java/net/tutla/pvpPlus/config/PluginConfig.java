@@ -209,6 +209,19 @@ public class PluginConfig {
         return change(() -> config.set(setting.key, value));
     }
 
+    /** Kept within the setting's limits, in case the file was edited by hand. */
+    public int getInt(ConfigSetting setting) {
+        return Math.clamp(config.getInt(setting.key, (Integer) setting.defaultValue), setting.min, setting.max);
+    }
+
+    public boolean setInt(ConfigSetting setting, int value) {
+        return change(() -> config.set(setting.key, value));
+    }
+
+    public List<String> getBlockedKitItems() {
+        return config.getStringList("custom_kits_blocked_items");
+    }
+
     public String getString(ConfigSetting setting) {
         return config.getString(setting.key, "");
     }
@@ -241,6 +254,7 @@ public class PluginConfig {
                             "location", Messages.formatLocation(l),
                             "world", l.getWorld().getName()))
                     .orElseGet(() -> Messages.get("settings.not-set"));
+            case NUMBER -> Component.text(getInt(setting));
             case BOOLEAN -> Component.text(getBoolean(setting));
             case CTML_FILE -> getString(setting).isBlank()
                     ? Messages.get("settings.built-in")

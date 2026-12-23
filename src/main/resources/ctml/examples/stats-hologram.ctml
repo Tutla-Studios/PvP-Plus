@@ -1,0 +1,42 @@
+<ctml class="w-full h-full bg-slate-900 text-slate-100 text-shadow p-2 flex flex-col gap-1">
+
+  <div class="w-full text-center font-bold text-amber-400" text="${text.my-stats-title}"></div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.wins}: ${stats.wins}  ${text.losses}: ${stats.losses}"></span>
+    <span class="flex-1" text="${text.winrate}: ${stats.winrate}"></span>
+  </div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.streak}: ${stats.streak} (${text.best}: ${stats.best-streak})"></span>
+    <span class="flex-1" text="${text.party-fights}: ${stats.party-wins}-${stats.party-losses}"></span>
+  </div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.kills}: ${stats.kills}  ${text.deaths}: ${stats.deaths}"></span>
+    <span class="flex-1" text="${text.kdr}: ${stats.kdr}"></span>
+  </div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.dealt}: ${stats.dealt}"></span>
+    <span class="flex-1" text="${text.taken}: ${stats.taken}"></span>
+  </div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.hits}: ${stats.hits}"></span>
+    <span class="flex-1" text="${text.combo}: ${stats.combo}"></span>
+  </div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.totems}: ${stats.totems}"></span>
+    <span class="flex-1" text="${text.playtime}: ${stats.playtime}"></span>
+  </div>
+
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1" text="${text.rounds-won}: ${stats.rounds-won}"></span>
+    <span class="flex-1" text="${text.fights}: ${stats.fights}"></span>
+  </div>
+
+  <button class="w-full px-1 py-[2px] text-xs text-center border bg-sky-700 border-sky-400 hover:bg-sky-600 active:bg-sky-800" callback="open" text="${text.details}"></button>
+
+</ctml>

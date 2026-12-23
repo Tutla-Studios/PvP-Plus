@@ -1,6 +1,7 @@
 package net.tutla.pvpPlus.arena;
 
 import org.bukkit.Location;
+import org.bukkit.util.BoundingBox;
 
 import java.util.*;
 
@@ -27,6 +28,15 @@ public class Arena {
     public List<Location> getTeam2Spawns() { return team2Spawns; }
     public void addTeam1Spawn(Location l) { team1Spawns.add(l); }
     public void addTeam2Spawn(Location l) { team2Spawns.add(l); }
+
+    /** The whole box, including the blocks at both corners. */
+    public BoundingBox getBounds() {
+        return BoundingBox.of(pos1.getBlock(), pos2.getBlock());
+    }
+
+    public boolean contains(Location l) {
+        return l.getWorld() != null && l.getWorld().equals(pos1.getWorld()) && getBounds().contains(l.toVector());
+    }
 
     public boolean isInUse() { return inUse; }
     public void setInUse(boolean inUse) { this.inUse = inUse; }
