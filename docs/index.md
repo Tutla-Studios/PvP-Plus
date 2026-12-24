@@ -8,7 +8,9 @@ isdoc: true
 
 PvP+ is a PvP plugin for Paper. Players duel each other, queue for a kit or fight as a party, in arenas that repair themselves after every fight. It works out of the box, and everything beyond that is optional.
 
-![PvP+](https://cdn.modrinth.com/data/jzrecYLz/images/b95d9de7eb29362cbf59eb925df4ea2f0922f4e3_350.webp)
+[![Watch the PvP+ video on YouTube](https://i.ytimg.com/vi/R4OQ6nVXjHk/maxresdefault.jpg)](https://www.youtube.com/watch?v=R4OQ6nVXjHk)
+
+*Click the picture to watch the video on YouTube.*
 
 New here? [Getting started](getting-started.md) takes you from the download to your first duel.
 
@@ -26,6 +28,28 @@ New here? [Getting started](getting-started.md) takes you from the download to y
 | [Placeholders](guide/placeholders.md) | PvP+ data in other plugins, and LuckPerms ranks in PvP+ messages |
 | [CTML screens](guide/ctml-screens.md) | Menus as floating windows, with your own designs |
 
+## How a fight goes
+
+![The duel menu, with the kit, rounds and arena](https://cdn.modrinth.com/data/jzrecYLz/images/b95d9de7eb29362cbf59eb925df4ea2f0922f4e3.png)
+
+1. A player sends a duel with a kit, a number of rounds and an arena, or two players join the same [queue](guide/fights.md).
+2. Both sides are teleported into the arena with the kit, and a 3 second countdown runs.
+3. The last side standing wins the round. The arena is restored and the next round starts.
+4. The first side to win the chosen number of rounds wins the fight.
+
+Players get their own items, XP, effects and game mode back afterwards, even if the server stops in the middle of a fight.
+
+## Optional features
+
+![The queue hologram, with a list of kits and a button to join or leave](https://cdn.modrinth.com/data/jzrecYLz/images/666740b1b8fb4ca0afe7aaedcc6f86f8bb4be19a.png)
+
+| To get | Do this |
+| --- | --- |
+| [Statistics and leaderboards](guide/statistics.md) | `/pvpsettings stats true` |
+| [Custom kits](guide/custom-kits.md) | `/pvpsettings custom_kits true` |
+| [Floating menus](guide/ctml-screens.md) and [holograms](guide/holograms.md) | Install CraftyTML and Tums |
+| [Placeholders and LuckPerms ranks](guide/placeholders.md) | Install PlaceholderAPI |
+
 ## Requirements
 
 | | |
@@ -34,3 +58,17 @@ New here? [Getting started](getting-started.md) takes you from the download to y
 | Java | 25 or newer |
 | [CraftyTML](https://wiki.tutla.net/ctml) and [Tums](https://wiki.tutla.net/tums) | Optional, 1.1.0 or newer: for CTML screens and holograms |
 | PlaceholderAPI | Optional: for placeholders |
+
+## Planned
+
+- Ranked matching per kit
+- ELO based queue
+- Custom site to show rankings
+
+## Help and links
+
+- Questions: [Discord](https://discord.tutla.net)
+- Bugs and ideas: [GitHub issues](https://github.com/Tutla-Studios/PvP-Plus/issues)
+- Download: [Modrinth](https://modrinth.com/plugin/pvp-plus-plugin)
+
+PvP+ is MIT licensed: free to use, modify and distribute.
