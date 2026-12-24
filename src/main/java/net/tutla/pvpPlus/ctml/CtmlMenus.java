@@ -1,6 +1,7 @@
 package net.tutla.pvpPlus.ctml;
 
 import net.tutla.craftytml.paper.CraftytmlPaper;
+import net.tutla.craftytml.paper.render.CTMLWindow;
 import net.tutla.pvpPlus.PvpPlus;
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.arena.ArenaManager;
@@ -34,6 +35,11 @@ import java.util.function.Consumer;
  * The open methods return false if there is nothing to show, so the inventory menu can be used instead.
  */
 public final class CtmlMenus {
+    // CraftyTML's own size, but 1.5 blocks away instead of 2.5
+    private static final CTMLWindow.Frame FRAME = new CTMLWindow.Frame(
+            CTMLWindow.Frame.DEFAULT.width(), CTMLWindow.Frame.DEFAULT.height(),
+            CTMLWindow.Frame.DEFAULT.blocksPerPixel(), 1.5);
+
     private CtmlMenus() {}
 
     /** The queue is the normal or the ranked one. */
@@ -224,7 +230,7 @@ public final class CtmlMenus {
     static void open(Player player, CtmlPageType type, CtmlPage page) {
         page.on("close", () -> close(player));
         if (GuiManager.hasMenu(player)) player.closeInventory();
-        CraftytmlPaper.windows().open(player, "pvpplus-" + type.fileName, page.tree(), page.ctx());
+        CraftytmlPaper.windows().open(player, "pvpplus-" + type.fileName, page.tree(), page.ctx(), FRAME);
     }
 
     // -------------------------------------------------------------------------
