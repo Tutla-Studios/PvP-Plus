@@ -4,6 +4,8 @@
 
 ---
 
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/R4OQ6nVXjHk" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
 ## ✨ Features at a Glance
 
 | System                   | What it does                                                           |
@@ -22,6 +24,8 @@
 | 🧰 **Custom Kits**       | Optional: players build their own kits and rearrange server kits       |
 
 ---
+
+![e](https://cdn.modrinth.com/data/jzrecYLz/images/b95d9de7eb29362cbf59eb925df4ea2f0922f4e3_350.webp)
 
 ## 🏟 Arena System
 
