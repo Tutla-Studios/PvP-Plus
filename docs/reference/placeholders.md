@@ -11,19 +11,23 @@ These need PlaceholderAPI. See [Placeholders and LuckPerms](../guide/placeholder
 | Placeholder | Shows |
 |---|---|
 | `%pvpplus_stat_<stat>%`, `%pvpplus_stat_<stat>_<kit>%` | The player's statistics, for all kits or one |
-| `%pvpplus_top_<stat>_<rank>_name%`, `%pvpplus_top_<stat>_<rank>_value%` | Rank 1 to 10 of a leaderboard. Add `_<kit>` for one kit, and use `top-month` or `top-week` for the last 30 or 7 days |
+| `%pvpplus_top_<stat>_<rank>_name%`, `%pvpplus_top_<stat>_<rank>_value%` | Rank 1 to 27 of a leaderboard. Add `_<kit>` for one kit, and use `top-month` or `top-week` for the last 30 or 7 days |
 | `%pvpplus_rank_<stat>%`, `%pvpplus_rank_<stat>_<kit>%` | The player's own rank |
+| `%pvpplus_elo%`, `%pvpplus_elo_<kit>%` | The player's [Elo](../guide/ranked.md), as the average of their kits or for one |
+| `%pvpplus_league%`, `%pvpplus_league_<kit>%` | The league for that Elo, such as `Iron II` |
+| `%pvpplus_tier_<kit>%` | The player's [tier](../guide/tiers.md) |
 | `%pvpplus_fight_<value>%` | The match the player is in or spectating |
 | `%pvpplus_arena_<value>_<arena>%` | The match in an arena |
 | `%pvpplus_queue_kit%` | The kit the player is queued for |
-| `%pvpplus_queue_size%`, `%pvpplus_queue_size_<kit>%` | Players waiting in all queues or one |
+| `%pvpplus_queue_size%`, `%pvpplus_queue_size_<kit>%` | Players waiting in all queues or one, without ranked |
+| `%pvpplus_queue_ranked-size%`, `%pvpplus_queue_ranked-size_<kit>%` | Players waiting in the ranked queue |
 | `%pvpplus_party_size%`, `%pvpplus_party_leader%` | The player's party |
 | `%pvpplus_fights%`, `%pvpplus_fighters%` | Running matches, and players in them |
 
 ## Stats
 
 - **`stat`** takes `fights`, `wins`, `losses`, `winrate`, `streak`, `best-streak`, `party-wins`, `party-losses`, `rounds-won`, `kills`, `deaths`, `kdr`, `dealt`, `taken`, `hits`, `combo` (the longest one), `totems` and `playtime`.
-- **`top` and `rank`** take the leaderboard stats: `wins`, `winrate`, `streak`, `best-streak`, `kills`, `kdr`, `damage` and `playtime`.
+- **`top` and `rank`** take the leaderboard stats: `wins`, `winrate`, `streak`, `best-streak`, `kills`, `kdr`, `damage`, `playtime`, `losses`, `fights`, `rounds-won`, `deaths`, `hits`, `combo`, `totems`, `elo` and `tier`.
 - The kit `custom` stands for all kits made by players.
 
 ## Match values

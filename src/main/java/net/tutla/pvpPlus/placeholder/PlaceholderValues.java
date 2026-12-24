@@ -6,6 +6,11 @@ import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.fight.Fight;
 import net.tutla.pvpPlus.party.Party;
 import net.tutla.pvpPlus.queue.CustomQueue;
+import net.tutla.pvpPlus.config.ConfigSetting;
+import net.tutla.pvpPlus.rating.League;
+import net.tutla.pvpPlus.rating.RankedManager;
+import net.tutla.pvpPlus.rating.Tier;
+import net.tutla.pvpPlus.rating.TierManager;
 import net.tutla.pvpPlus.stats.Leaderboard;
 import net.tutla.pvpPlus.stats.PlayerStats;
 import net.tutla.pvpPlus.stats.StatType;
@@ -18,6 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +37,7 @@ final class PlaceholderValues {
     private static final long REFRESH_MILLIS = 1_000;
     private static final long OFFLINE_REFRESH_MILLIS = 30_000; // StatsManager only caches online players
     private static final long UNUSED_MILLIS = 60_000;
+    private static final int MAX_RANK = ConfigSetting.LEADERBOARD_PLACES.max;
 
     /** The player is null if the placeholder isn't shown to anyone in particular. */
     private record Request(UUID player, String params) {}
@@ -96,6 +103,8 @@ final class PlaceholderValues {
             case "top-month" -> top(StatsPeriod.MONTH, rest);
             case "top-week" -> top(StatsPeriod.WEEK, rest);
             case "rank" -> rank(uuid, rest);
+            case "elo", "league" -> rating(uuid, rest, parts[0].equals("league"));
+            case "tier" -> tier(uuid, rest);
             case "fight" -> FightValues.read(findFight(player), uuid, rest);
             case "arena" -> arena(rest);
             case "queue" -> queue(player, rest);
@@ -128,12 +137,13 @@ final class PlaceholderValues {
         if (parts.length < 3 || !parts[1].matches("[1-9]\\d?")) return null;
         int rank = Integer.parseInt(parts[1]);
         boolean name = parts[2].equals("name");
-        if (rank > Leaderboard.SHOWN || !name && !parts[2].equals("value")) return null;
+        if (rank > MAX_RANK || !name && !parts[2].equals("value")) return null;
         Leaderboard.Key key = key(parts[0], parts.length > 3 ? parts[3] : null, period);
         if (key == null) return null;
         Leaderboard board = board(key);
-        if (board == null || board.top().size() < rank) return none();
-        Leaderboard.Place place = board.top().get(rank - 1);
+        List<Leaderboard.Place> top = board == null ? List.of() : board.top(rank);
+        if (top.size() < rank) return none();
+        Leaderboard.Place place = top.get(rank - 1);
         return name ? place.name() : board.format(place);
     }
 
@@ -147,6 +157,31 @@ final class PlaceholderValues {
         return place == null ? none() : String.valueOf(place.rank());
     }
 
+    /** elo, elo_[kit], league or league_[kit] */
+    private String rating(UUID uuid, String kitText, boolean showLeague) {
+        String kit = kitText.isEmpty() ? null : serverKit(kitText);
+        if (!kitText.isEmpty() && kit == null) return null;
+        Integer elo = uuid == null || !RankedManager.isEnabled() ? null : plugin.getRankedManager().elo(uuid, kit);
+        if (elo == null) return none();
+        if (!showLeague) return String.valueOf(elo);
+        League.Step league = plugin.getRankedManager().league(elo, kit);
+        return league == null ? none() : league.name();
+    }
+
+    /** tier_[kit] */
+    private String tier(UUID uuid, String kitText) {
+        String kit = serverKit(kitText);
+        if (kit == null) return null;
+        Tier tier = uuid == null || !TierManager.isEnabled() ? null : plugin.getTierManager().tier(uuid, kit);
+        return tier == null ? none() : tier.name();
+    }
+
+    /** Null if there is no such server kit. */
+    private static String serverKit(String text) {
+        String kit = StatsManager.parseKit(text);
+        return StatsManager.CUSTOM_KIT.equals(kit) ? null : kit;
+    }
+
     /** Null if there is no such stat or kit. The kit text is null for all kits. */
     private static Leaderboard.Key key(String statText, String kitText, StatsPeriod period) {
         StatType stat = StatType.fromKey(statText);
@@ -156,7 +191,7 @@ final class PlaceholderValues {
     }
 
     private Leaderboard board(Leaderboard.Key key) {
-        if (!StatsManager.isEnabled()) return null;
+        if (!key.stat().isAvailable()) return null;
         plugin.getStatsManager().leaderboard(key, board -> {
             if (board != null) boards.put(key, board);
         });
@@ -197,12 +232,14 @@ final class PlaceholderValues {
         return FightValues.read(plugin.getFightManager().getFightIn(arena), null, parts[0]);
     }
 
-    /** queue_kit, queue_size or queue_size_[kit] */
+    /** queue_kit, queue_size, queue_size_[kit], queue_ranked-size or queue_ranked-size_[kit] */
     private String queue(Player player, String text) {
         CustomQueue customQueue = plugin.getCustomQueue();
         if (text.equals("kit")) {
             if (player == null) return none();
             String kit = plugin.getQueueManager().getQueuedKit(player);
+            if (kit == null) kit = plugin.getRankedQueue().getQueuedKit(player);
+            if (kit == null) kit = plugin.getTierQueue().getQueuedKit(player);
             if (kit != null) return kit;
             return customQueue.getProposals().stream()
                     .filter(proposal -> proposal.player().equals(player.getUniqueId()))
@@ -211,6 +248,11 @@ final class PlaceholderValues {
         }
         if (text.equals("size")) {
             return String.valueOf(plugin.getQueueManager().getTotalQueueSize() + customQueue.size());
+        }
+        if (text.equals("ranked-size")) return String.valueOf(plugin.getRankedQueue().getTotalQueueSize());
+        if (text.startsWith("ranked-size_")) {
+            String kit = serverKit(text.substring("ranked-size_".length()));
+            return kit == null ? null : String.valueOf(plugin.getRankedQueue().getQueueSize(kit));
         }
         if (!text.startsWith("size_")) return null;
         String kit = StatsManager.parseKit(text.substring("size_".length()));

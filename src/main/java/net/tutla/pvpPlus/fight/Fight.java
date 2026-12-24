@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
+import java.util.function.BiConsumer;
 
 public class Fight {
 
@@ -34,6 +35,9 @@ public class Fight {
 
     // The team that won the last round, set a moment before the fight ends
     private FightTeam decidedWinner = null;
+
+    // Called with the winner, and whether they won enough rounds rather than the others leaving. May be null
+    private BiConsumer<FightTeam, Boolean> onEnd = null;
 
     // Bukkit task handle so we can cancel countdowns/timers
     private BukkitTask activeTask = null;
@@ -63,6 +67,9 @@ public class Fight {
     public FightStats getStats() { return stats; }
     public FightTeam getDecidedWinner() { return decidedWinner; }
 
+    public BiConsumer<FightTeam, Boolean> getOnEnd() { return onEnd; }
+
+    public void setOnEnd(BiConsumer<FightTeam, Boolean> onEnd) { this.onEnd = onEnd; }
     public void setStats(FightStats stats) { this.stats = stats; }
     public void setDecidedWinner(FightTeam winner) { this.decidedWinner = winner; }
     public void setState(FightState state) { this.state = state; }

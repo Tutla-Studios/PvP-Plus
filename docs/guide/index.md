@@ -17,6 +17,8 @@ If the plugin isn't set up yet, begin with [Getting started](../getting-started.
 
 **Optional features**
 
+- [Ranked and leagues](ranked.md)
+- [Tier tests](tiers.md)
 - [Custom kits](custom-kits.md)
 - [Statistics and leaderboards](statistics.md)
 - [Holograms](holograms.md)

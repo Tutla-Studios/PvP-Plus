@@ -8,6 +8,7 @@ public enum CtmlPageType {
     KIT_SELECT("kit-select", "kit", ConfigSetting.CTML_KIT_SELECT_FILE),
     ARENA_SELECT("arena-select", "arena", ConfigSetting.CTML_ARENA_SELECT_FILE),
     HOLOGRAM("hologram", "kit", ConfigSetting.CTML_HOLOGRAM_FILE),
+    RANKED_HOLOGRAM("ranked-hologram", "kit", ConfigSetting.CTML_RANKED_HOLOGRAM_FILE),
     LEADERBOARD_HOLOGRAM("leaderboard-hologram", "place", ConfigSetting.CTML_LEADERBOARD_HOLOGRAM_FILE),
     STATS_HOLOGRAM("stats-hologram", null, ConfigSetting.CTML_STATS_HOLOGRAM_FILE),
     STATS("stats", "kit", ConfigSetting.CTML_STATS_FILE),

@@ -32,7 +32,12 @@
     <span class="flex-1" text="${text.playtime}: ${stats.playtime}"></span>
   </div>
 
-  <div id="kits" class="w-full h-[48px] overflow-y-auto flex flex-col gap-1 pr-1 scrollbar-thumb-slate-500 scrollbar-track-slate-800"></div>
+  <div class="w-full flex flex-row gap-1 text-xs">
+    <span class="flex-1 text-amber-300 ${show-elo}" text="${text.elo}: ${stats.elo}  ${stats.league}"></span>
+    <span class="flex-1 text-amber-300 ${show-tier}" text="${text.tier}: ${stats.tier}"></span>
+  </div>
+
+  <div id="kits" class="w-full h-[38px] overflow-y-auto flex flex-col gap-1 pr-1 scrollbar-thumb-slate-500 scrollbar-track-slate-800"></div>
 
   <div class="w-full flex flex-row gap-1">
     <button class="flex-1 px-1 py-[2px] text-xs text-center border bg-sky-700 border-sky-400 hover:bg-sky-600 active:bg-sky-800" callback="recent" text="${text.recent}"></button>

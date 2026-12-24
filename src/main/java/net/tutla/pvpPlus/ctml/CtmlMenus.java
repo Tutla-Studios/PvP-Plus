@@ -36,17 +36,27 @@ import java.util.function.Consumer;
 public final class CtmlMenus {
     private CtmlMenus() {}
 
+    /** The queue is the normal or the ranked one. */
     public static boolean openQueue(Player player, QueueManager queueManager, KitManager kitManager) {
         CtmlPage page = CtmlPage.load(CtmlPageType.QUEUE, player);
         if (page == null) return false;
+        PvpPlus plugin = PvpPlus.getInstance();
+        boolean ranked = queueManager == plugin.getRankedQueue();
+        page.put("title", Messages.getPlain(ranked ? "ctml.ranked-title" : "ctml.queue-title"));
+        page.put("show-tabs", QueueGui.hasTabs() ? "" : "hidden");
+        page.put("show-normal", ranked ? "hidden" : "");
+        page.put("show-ranked", ranked ? "" : "hidden");
+        page.on("tab-normal", () -> QueueGui.open(player, plugin.getQueueManager(), kitManager));
+        page.on("tab-ranked", () -> QueueGui.open(player, plugin.getRankedQueue(), kitManager));
         List<KitRow> rows = new ArrayList<>();
         for (Kit kit : sortedKits(kitManager)) {
             rows.add(new KitRow(kit, queueManager.getQueueSize(kit.getName()), () -> {
                 close(player);
                 QueueGui.join(player, kit, queueManager);
-            }, () -> new KitViewMenu(player, kit, () -> QueueGui.open(player, queueManager, kitManager)).open()));
+            }, () -> new KitViewMenu(player, kit, () -> QueueGui.open(player, queueManager, kitManager)).open(),
+                    rating(player, kit, queueManager)));
         }
-        if (PlayerKits.isEnabled()) rows.add(customRow(player));
+        if (PlayerKits.isEnabled() && !ranked) rows.add(customRow(player));
         addKits(page, rows);
         open(player, CtmlPageType.QUEUE, page);
         return true;
@@ -228,7 +238,19 @@ public final class CtmlMenus {
     }
 
     /** One row in a list of kits. The kit is null for the row that leads to the custom queue. */
-    record KitRow(Kit kit, int waiting, Runnable select, Runnable view) {}
+    record KitRow(Kit kit, int waiting, Runnable select, Runnable view, String rating) {
+        KitRow(Kit kit, int waiting, Runnable select, Runnable view) {
+            this(kit, waiting, select, view, "");
+        }
+    }
+
+    /** The player's Elo and league with a kit, or nothing if the queue isn't ranked. */
+    static String rating(Player player, Kit kit, QueueManager queueManager) {
+        PvpPlus plugin = PvpPlus.getInstance();
+        if (queueManager != plugin.getRankedQueue()) return "";
+        int elo = plugin.getRankedManager().eloOrStart(player.getUniqueId(), kit.getName());
+        return plugin.getRankedManager().describe(elo, kit.getName());
+    }
 
     static KitRow customRow(Player player) {
         return new KitRow(null, PvpPlus.getInstance().getCustomQueue().size(),
@@ -244,6 +266,7 @@ public final class CtmlMenus {
             page.put(prefix + "icon", kit != null ? icon(kit) : "minecraft:crafting_table");
             page.put(prefix + "rounds", kit != null ? kit.getDefaultRounds() : "-");
             page.put(prefix + "waiting", row.waiting());
+            page.put(prefix + "rating", row.rating());
             page.put(prefix + "owner", kit != null && kit.isPlayerMade() ? Messages.getPlain("ctml.yours") : "");
             page.put(prefix + "show-view", kit != null ? "" : "hidden");
             page.put(prefix + "select", "select." + i);

@@ -16,14 +16,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Lists the kits, and lets players join or leave a queue. */
+/** Lists the kits, and lets players join or leave the normal or ranked queue. */
 final class QueueHologram {
     private static final Map<UUID, String> selected = new HashMap<>(); // player -> kit name
 
     private QueueHologram() {}
 
-    static void update(Player player, DOMContext ctx) {
-        show(player, ctx, kits());
+    static void update(Player player, DOMContext ctx, QueueManager queueManager) {
+        show(player, ctx, kits(), queueManager);
     }
 
     static void forget(Player player) {
@@ -44,27 +44,32 @@ final class QueueHologram {
         return CtmlMenus.sortedKits(PvpPlus.getInstance().getKitManager());
     }
 
-    static CtmlPage build(Player player) {
-        CtmlPage page = CtmlPage.load(CtmlPageType.HOLOGRAM, player);
+    private static boolean isRanked(QueueManager queueManager) {
+        return queueManager == PvpPlus.getInstance().getRankedQueue();
+    }
+
+    static CtmlPage build(Player player, QueueManager queueManager) {
+        CtmlPage page = CtmlPage.load(
+                isRanked(queueManager) ? CtmlPageType.RANKED_HOLOGRAM : CtmlPageType.HOLOGRAM, player);
         if (page == null) return null;
 
-        QueueManager queueManager = PvpPlus.getInstance().getQueueManager();
         List<Kit> kits = kits();
-        show(player, page.ctx(), kits);
+        show(player, page.ctx(), kits, queueManager);
         List<CtmlMenus.KitRow> rows = new ArrayList<>();
         for (Kit kit : kits) {
             rows.add(new CtmlMenus.KitRow(kit, queueManager.getQueueSize(kit.getName()), () -> {
                 selected.put(player.getUniqueId(), kit.getName());
-                show(player, page.ctx(), kits);
-            }, () -> new KitViewMenu(player, kit, null).open()));
+                show(player, page.ctx(), kits, queueManager);
+            }, () -> new KitViewMenu(player, kit, null).open(),
+                    CtmlMenus.rating(player, kit, queueManager)));
         }
-        if (PlayerKits.isEnabled()) rows.add(CtmlMenus.customRow(player));
+        if (PlayerKits.isEnabled() && !isRanked(queueManager)) rows.add(CtmlMenus.customRow(player));
         CtmlMenus.addKits(page, rows);
         page.on("join", () -> {
             Kit kit = selectedKit(player, kits);
             if (queueManager.isInQueue(player)) queueManager.leaveQueue(player);
             else if (kit != null) QueueGui.join(player, kit, queueManager);
-            show(player, page.ctx(), kits);
+            show(player, page.ctx(), kits, queueManager);
         });
         return page;
     }
@@ -77,13 +82,13 @@ final class QueueHologram {
         return kits.isEmpty() ? null : kits.getFirst();
     }
 
-    private static void show(Player player, DOMContext ctx, List<Kit> kits) {
-        QueueManager queueManager = PvpPlus.getInstance().getQueueManager();
+    private static void show(Player player, DOMContext ctx, List<Kit> kits, QueueManager queueManager) {
         Kit current = selectedKit(player, kits);
         for (int i = 0; i < kits.size(); i++) {
             Kit kit = kits.get(i);
             String row = "kit." + i + ".";
             ctx.putVariable(row + "waiting", queueManager.getQueueSize(kit.getName()));
+            ctx.putVariable(row + "rating", CtmlMenus.rating(player, kit, queueManager));
             ctx.putVariable(row + "show-selected", kit == current ? "" : "hidden");
         }
         String custom = "kit." + kits.size() + "."; // the custom queue's row, if there is one
@@ -91,6 +96,7 @@ final class QueueHologram {
         ctx.putVariable(custom + "show-selected", "hidden");
         ctx.putVariable("selected.name", current != null ? current.getName() : Messages.getPlain("ctml.no-kit"));
         ctx.putVariable("selected.icon", CtmlMenus.icon(current));
+        ctx.putVariable("selected.rating", current == null ? "" : CtmlMenus.rating(player, current, queueManager));
         ctx.putVariable("join-label", Messages.getPlain(
                 queueManager.isInQueue(player) ? "ctml.leave-queue" : "ctml.join-queue"));
     }

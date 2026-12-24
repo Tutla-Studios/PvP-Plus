@@ -20,7 +20,7 @@ A request expires after 30 seconds.
 
 ## Queue
 
-`/queue` lists the kits and how many players wait for each. Two players in the same queue are matched automatically in a free arena. With [custom kits](custom-kits.md) on, there is also a custom queue where players propose a kit and others choose to join.
+`/queue` lists the kits and how many players wait for each. Two players in the same queue are matched automatically in a free arena. If all arenas are in use, they are matched when one becomes free. There can also be a [ranked queue](ranked.md). With [custom kits](custom-kits.md) on, there is also a custom queue where players propose a kit and others choose to join.
 
 ## How a fight goes
 

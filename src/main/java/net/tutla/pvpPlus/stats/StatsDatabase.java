@@ -27,7 +27,7 @@ final class StatsDatabase {
     }
 
     /** Opened when it is first needed, so there is no file while statistics are off. */
-    private Connection open() throws SQLException {
+    Connection open() throws SQLException {
         if (connection != null) return connection;
         try {
             Class.forName("org.sqlite.JDBC");
@@ -82,10 +82,15 @@ final class StatsDatabase {
     }
 
     void save(FightRecord fight) throws SQLException {
+        change(db -> insert(db, fight));
+    }
+
+    /** Runs the change as one transaction. */
+    void change(StatsManager.DatabaseChange change) throws SQLException {
         Connection db = open();
         db.setAutoCommit(false);
         try {
-            insert(db, fight);
+            change.run(db);
             db.commit();
         } catch (SQLException e) {
             db.rollback();
@@ -190,22 +195,31 @@ final class StatsDatabase {
         return fights;
     }
 
-    Leaderboard leaderboard(Leaderboard.Key key) throws SQLException {
+    /** minFights is how many fights a board of averages needs, so one lucky fight doesn't lead it. */
+    Leaderboard leaderboard(Leaderboard.Key key, int minFights) throws SQLException {
         StatType stat = key.stat();
         String fights = " FROM fighters p JOIN fights f ON f.id = p.fight WHERE f.started >= ?"
                 + (key.kit() == null ? "" : " AND f.kit = ?")
                 + (stat.rankedOnly ? " AND f.ranked = 1" : "");
         String scores = switch (stat) {
             case WINS -> total("SUM(p.won)", fights);
+            case LOSSES -> total("SUM(1 - p.won)", fights);
+            case FIGHTS -> total("COUNT(*)", fights);
+            case ROUNDS_WON -> total("SUM(p.rounds_won)", fights);
+            case DEATHS -> total("SUM(p.deaths)", fights);
+            case HITS -> total("SUM(p.hits)", fights);
+            case COMBO -> total("MAX(p.best_combo)", fights);
+            case TOTEMS -> total("SUM(p.totems)", fights);
             case KILLS -> total("SUM(p.kills)", fights);
             case DAMAGE -> total("SUM(p.dealt)", fights);
             case PLAYTIME -> total("SUM(p.played)", fights);
-            case WINRATE -> average("100.0 * SUM(p.won) / COUNT(*)", fights);
-            case KDR -> average("1.0 * SUM(p.kills) / MAX(1, SUM(p.deaths))", fights);
+            case WINRATE -> average("100.0 * SUM(p.won) / COUNT(*)", fights, minFights);
+            case KDR -> average("1.0 * SUM(p.kills) / MAX(1, SUM(p.deaths))", fights, minFights);
             // Every loss starts a new run, so the wins in a run are a streak
             case BEST_STREAK -> "SELECT uuid, MAX(wins) AS score FROM (" + runs(fights) + ") GROUP BY uuid";
             // SQLite takes wins from the row with the highest run, which is the latest one
             case STREAK -> "SELECT uuid, wins AS score, MAX(run) FROM (" + runs(fights) + ") GROUP BY uuid";
+            case ELO, TIER -> throw new IllegalArgumentException(stat + " isn't counted from fights");
         };
         List<Leaderboard.Place> places = new ArrayList<>();
         try (PreparedStatement query = open().prepareStatement(
@@ -227,8 +241,8 @@ final class StatsDatabase {
         return "SELECT p.uuid AS uuid, " + score + " AS score" + fights + " GROUP BY p.uuid";
     }
 
-    private static String average(String score, String fights) {
-        return total(score, fights) + String.format(Locale.ROOT, " HAVING COUNT(*) >= %d", StatType.MIN_FIGHTS);
+    private static String average(String score, String fights, int minFights) {
+        return total(score, fights) + String.format(Locale.ROOT, " HAVING COUNT(*) >= %d", minFights);
     }
 
     private static String runs(String fights) {

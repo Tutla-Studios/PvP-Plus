@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -218,6 +219,23 @@ public class PluginConfig {
         return change(() -> config.set(setting.key, value));
     }
 
+    /** One of the setting's choices, in lower case. */
+    public String getChoice(ConfigSetting setting) {
+        String value = config.getString(setting.key, "").toLowerCase(Locale.ROOT);
+        return setting.choices.contains(value) ? value : (String) setting.defaultValue;
+    }
+
+    /** What leaderboards offer: a list of stats, kits or periods, or a single value. */
+    public List<String> getLeaderboardOption(String name) {
+        String key = "leaderboard_" + name;
+        return config.isList(key) ? config.getStringList(key) : List.of(config.getString(key, ""));
+    }
+
+    /** The entries of a list like leagues, from first to last. */
+    public List<Map<?, ?>> getMapList(String key) {
+        return config.getMapList(key);
+    }
+
     public List<String> getBlockedKitItems() {
         return config.getStringList("custom_kits_blocked_items");
     }
@@ -256,6 +274,7 @@ public class PluginConfig {
                     .orElseGet(() -> Messages.get("settings.not-set"));
             case NUMBER -> Component.text(getInt(setting));
             case BOOLEAN -> Component.text(getBoolean(setting));
+            case CHOICE -> Component.text(getChoice(setting));
             case CTML_FILE -> getString(setting).isBlank()
                     ? Messages.get("settings.built-in")
                     : Component.text(getString(setting));

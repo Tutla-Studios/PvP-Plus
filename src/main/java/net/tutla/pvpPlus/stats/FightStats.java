@@ -45,7 +45,8 @@ public final class FightStats {
                 counters.put(uuid, new Counter(player != null ? player.getName() : uuid.toString().substring(0, 8), i));
             }
         }
-        this.ranked = (type == FightType.DUEL || type == FightType.QUEUE) && teams.size() == 2 && counters.size() == 2;
+        this.ranked = (type == FightType.DUEL || type == FightType.QUEUE || type == FightType.RANKED)
+                && teams.size() == 2 && counters.size() == 2;
     }
 
     public void roundStarted() {

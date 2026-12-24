@@ -2,7 +2,7 @@
 
   <div class="w-full text-center font-bold text-amber-400" text="${stat}"></div>
 
-  <div class="w-full text-center text-xs text-slate-400" text="${kit}"></div>
+  <div class="w-full text-center text-xs text-slate-400" text="${kit}, ${period}"></div>
 
   <div class="w-full text-center text-xs text-slate-400 ${show-status}" text="${status}"></div>
 

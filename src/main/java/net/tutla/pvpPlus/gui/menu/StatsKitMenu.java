@@ -9,6 +9,7 @@ import net.tutla.pvpPlus.stats.RecentFight;
 import net.tutla.pvpPlus.stats.StatsManager;
 import net.tutla.pvpPlus.stats.StatsReport;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.UUID;
@@ -64,8 +65,10 @@ public class StatsKitMenu extends PagedMenu {
     @Override
     protected void drawButtons() {
         Object[] stats = report.of(kit).placeholders("player", report.name(), "kit", StatsManager.kitName(kit));
-        if (kit == null) set(4, icon(StatsMenu.head(report.uuid()), "gui.stats.overall", stats), null);
-        else set(4, icon(StatsMenu.kitIcon(kit), "gui.stats.kit-details", stats), null);
+        ItemStack icon = kit == null
+                ? icon(StatsMenu.head(report.uuid()), "gui.stats.overall", stats)
+                : icon(StatsMenu.kitIcon(kit), "gui.stats.kit-details", stats);
+        set(4, StatsMenu.withRating(icon, report.uuid(), kit), null);
     }
 
     @Override

@@ -7,7 +7,6 @@ import net.tutla.pvpPlus.gui.menu.StatsMenu;
 import net.tutla.pvpPlus.hologram.Hologram;
 import net.tutla.pvpPlus.stats.Leaderboard;
 import net.tutla.pvpPlus.stats.StatsManager;
-import net.tutla.pvpPlus.stats.StatsPeriod;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -23,17 +22,19 @@ final class StatsHolograms {
     static CtmlPage buildLeaderboard(Player player, Hologram hologram) {
         CtmlPage page = CtmlPage.load(CtmlPageType.LEADERBOARD_HOLOGRAM, player);
         if (page == null) return null;
-        Leaderboard.Key key = key(hologram);
+        Leaderboard.Key key = hologram.board();
         page.on("open", () -> LeaderboardMenu.show(player, key));
         CtmlStats.describe(page.ctx(), key);
-        CtmlStats.addPlaces(page);
+        CtmlStats.addPlaces(page, hologram.shownPlaces());
         updateLeaderboard(player, page.ctx(), hologram);
         return page;
     }
 
     static void updateLeaderboard(Player player, DOMContext ctx, Hologram hologram) {
-        manager().leaderboard(key(hologram), board -> {
-            if (board == null || shown.put(ctx, board) != board) CtmlStats.showBoard(ctx, player, board);
+        manager().leaderboard(hologram.board(), board -> {
+            if (board == null || shown.put(ctx, board) != board) {
+                CtmlStats.showBoard(ctx, player, board, hologram.shownPlaces());
+            }
         });
     }
 
@@ -49,12 +50,8 @@ final class StatsHolograms {
 
     static void updateStats(Player player, DOMContext ctx) {
         manager().report(player.getUniqueId(), player.getName(), report -> {
-            if (report != null && shown.put(ctx, report) != report) CtmlStats.showStats(ctx, report.overall());
+            if (report != null && shown.put(ctx, report) != report) CtmlStats.showStats(ctx, report, null);
         });
-    }
-
-    private static Leaderboard.Key key(Hologram hologram) {
-        return new Leaderboard.Key(hologram.stat(), hologram.kit(), StatsPeriod.ALL);
     }
 
     private static StatsManager manager() {

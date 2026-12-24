@@ -1,9 +1,10 @@
 package net.tutla.pvpPlus.hologram;
 
+import net.tutla.pvpPlus.config.ConfigSetting;
 import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.ctml.CtmlHolograms;
 import net.tutla.pvpPlus.stats.StatType;
-import net.tutla.pvpPlus.stats.StatsManager;
+import net.tutla.pvpPlus.stats.StatsPeriod;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -118,8 +119,8 @@ public class HologramManager implements Listener {
 
     private void spawn(String id) {
         Hologram hologram = holograms.get(id);
-        if (hologram.template().needsStats && !StatsManager.isEnabled()) {
-            CtmlHolograms.remove(id); // shown again when statistics are turned on
+        if (!hologram.isAvailable()) {
+            CtmlHolograms.remove(id); // shown again when its feature is turned on
             return;
         }
         Location at = hologram.at().toLocation();
@@ -172,7 +173,9 @@ public class HologramManager implements Listener {
                 template = HologramTemplate.QUEUE;
             }
             StatType stat = StatType.fromKey(section.getString("stat", ""));
-            holograms.put(id, new Hologram(template, at, stat != null ? stat : StatType.WINS, section.getString("kit")));
+            StatsPeriod period = StatsPeriod.fromKey(section.getString("period", ""));
+            holograms.put(id, new Hologram(template, at, stat != null ? stat : StatType.WINS, section.getString("kit"),
+                    period != null ? period : StatsPeriod.ALL, Math.clamp(section.getInt("places"), 0, ConfigSetting.LEADERBOARD_PLACES.max)));
         }
     }
 
@@ -185,6 +188,8 @@ public class HologramManager implements Listener {
             if (hologram.template() == HologramTemplate.LEADERBOARD) {
                 yaml.set(id + ".stat", hologram.stat().key);
                 yaml.set(id + ".kit", hologram.kit()); // left out for all kits
+                yaml.set(id + ".period", hologram.period().key);
+                if (hologram.places() > 0) yaml.set(id + ".places", hologram.places());
             }
             yaml.set(id + ".world", placement.world());
             yaml.set(id + ".x", placement.x());

@@ -19,6 +19,8 @@
 | 👥 **Parties** | Party chat, party against party, split teams and free for all |
 | 👁 **Spectating** | Watch live fights from inside the arena |
 | 📊 **Scoreboard and summary** | Round and score in the sidebar, and a recap in chat after the fight |
+| 📈 **Ranked** *(optional)* | A queue with Elo per kit, matchmaking by skill and leagues from Wood to Netherite |
+| 🎖 **Tier tests** *(optional)* | Testers fight players and give them a tier |
 | 🧰 **Custom kits** *(optional)* | Players build their own kits and rearrange server kits |
 | 🏆 **Statistics** *(optional)* | `/stats` and `/leaderboard`, stored on your own server |
 | 🪧 **Holograms** *(optional)* | Queue, leaderboard and personal statistics in the world |
@@ -72,12 +74,14 @@ Players get their own items, XP, effects and game mode back afterwards, even if 
 | --- | --- |
 | `/duel <player>` | Challenge a player |
 | `/queue` | Queue for a kit |
+| `/ranked` | The ranked queue |
+| `/tiertest`, `/tier [player]` | Wait for a tier test, or see tiers |
 | `/party create`, `/party invite <player>` | Start a party |
 | `/party duel <leader>`, `/party split`, `/party ffa` | Fight another party, or inside your own |
 | `/spectate <player>` | Watch a fight |
 | `/leavefight` | Forfeit, or stop watching |
 | `/kits` | Your custom kits |
-| `/stats [player] [kit]`, `/leaderboard [stat] [kit]` | Statistics and the best players |
+| `/stats [player] [kit]`, `/leaderboard [stat] [kit] [period]` | Statistics and the best players |
 
 See [all commands](https://wiki.tutla.net/pvp-plus/reference/commands), including the ones for admins.
 
@@ -89,9 +93,11 @@ See [all commands](https://wiki.tutla.net/pvp-plus/reference/commands), includin
 
 *The queue hologram: pick a kit and press the button to join its queue.*
 
-- **[Holograms](https://wiki.tutla.net/pvp-plus/guide/holograms):** place one with `/pvpholograms create <queue|leaderboard|stats>`. Needs CraftyTML and Tums.
+- **[Holograms](https://wiki.tutla.net/pvp-plus/guide/holograms):** place one with `/pvpholograms create <queue|ranked|leaderboard|stats>`. Needs CraftyTML and Tums.
 - **[Floating menus](https://wiki.tutla.net/pvp-plus/guide/ctml-screens):** with CraftyTML and Tums, menus open as windows in the world, and you can design your own. Players install nothing.
 - **[Statistics](https://wiki.tutla.net/pvp-plus/guide/statistics):** turn them on with `/pvpsettings stats true`. Wins, streaks, kills, damage and more, per kit and for all time, 30 days or 7 days. They are sent nowhere.
+- **[Ranked](https://wiki.tutla.net/pvp-plus/guide/ranked):** turn it on with `/pvpsettings ranked true`. Every kit has its own Elo, and you can add, remove and rename the leagues.
+- **[Tier tests](https://wiki.tutla.net/pvp-plus/guide/tiers):** turn them on with `/pvpsettings tiers true`. The tester or the score decides the tier.
 - **[Custom kits](https://wiki.tutla.net/pvp-plus/guide/custom-kits):** turn them on with `/pvpsettings custom_kits true`. Players use an editor with enchantments, potions, fireworks and armor trims.
 - **[Placeholders and LuckPerms](https://wiki.tutla.net/pvp-plus/guide/placeholders):** with PlaceholderAPI, use `%pvpplus_stat_wins%` in other plugins, or `%luckperms_prefix%` in PvP+ messages.
 - **[Messages](https://wiki.tutla.net/pvp-plus/guide/messages):** every message can be changed or turned off in `config.yml`.
@@ -113,8 +119,6 @@ Admins change settings in-game with `/pvpsettings`. See [all settings](https://w
 
 ## 🚧 Planned / In Progress
 
-- [ ] Per-kit queue ranked matching
-- [ ] ELO based queue
 - [ ] Custom site to show rankings
 
 ---

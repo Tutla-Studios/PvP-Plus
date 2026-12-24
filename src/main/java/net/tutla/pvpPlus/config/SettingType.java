@@ -4,5 +4,7 @@ public enum SettingType {
     BOOLEAN,
     LOCATION,
     CTML_FILE,
-    NUMBER
+    NUMBER,
+    /** One of a few words. */
+    CHOICE
 }

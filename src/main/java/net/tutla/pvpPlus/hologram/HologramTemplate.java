@@ -5,17 +5,16 @@ import java.util.List;
 
 /** The kinds of holograms that can be placed. */
 public enum HologramTemplate {
-    QUEUE("queue", false),
-    LEADERBOARD("leaderboard", true),
+    QUEUE("queue"),
+    RANKED("ranked"),
+    LEADERBOARD("leaderboard"),
     /** Everyone sees their own statistics. */
-    STATS("stats", true);
+    STATS("stats");
 
     public final String key;
-    public final boolean needsStats;
 
-    HologramTemplate(String key, boolean needsStats) {
+    HologramTemplate(String key) {
         this.key = key;
-        this.needsStats = needsStats;
     }
 
     public static HologramTemplate fromKey(String key) {

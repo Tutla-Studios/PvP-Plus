@@ -19,13 +19,26 @@ Settings can be changed in game and are saved in `config.yml`:
 | `hub_location` | not set | Where players go after a fight or spectating. `here` uses your position, `clear` removes it. Without one, they go to just above a corner of the arena |
 | `restore_inventory` | `true` | Give players [their own items](../guide/fights.md#your-own-items) back after a fight |
 | `stats` | `false` | Record fights for [statistics](../guide/statistics.md) |
+| `leaderboard_default_stat`, `leaderboard_default_period` | `wins`, `all` | The [leaderboard](../guide/statistics.md#choosing-what-is-shown) that opens first |
+| `leaderboard_places` | `10` | Places shown, 1 to 27 |
+| `leaderboard_min_fights` | `10` | Fights needed for the `winrate` and `kdr` boards |
+| `leaderboard_refresh_seconds` | `30` | How old a board can get, 5 to 600 |
+| `ranked` | `false` | The [ranked queue](../guide/ranked.md) with Elo |
+| `ranked_tab` | `true` | Normal and Ranked tabs in `/queue` |
+| `ranked_start_elo` | `1000` | Elo everyone starts with |
+| `ranked_k_factor` | `32` | The most Elo one fight can win or lose |
+| `ranked_gap`, `ranked_gap_growth` | `100`, `50` | Biggest Elo difference between opponents, and how much it grows every 10 seconds |
+| `ranked_leagues` | `true` | Leagues based on Elo |
+| `ranked_league_width` | `50` | Least Elo between two levels |
+| `tiers` | `false` | [Tier tests](../guide/tiers.md) |
+| `tier_mode` | `tester` | Who decides a tier: `tester`, or `auto` for the score |
 | `ctml_screens` | `true` | Show menus as [CTML screens](../guide/ctml-screens.md). Needs CraftyTML |
 | `custom_kits` | `false` | Let players make [their own kits](../guide/custom-kits.md) |
 | `custom_kits_max` | `5` | Kits per player, 1 to 100 |
 | `custom_kits_potion_level` | `2` | Highest level of added potion effects, 1 to 10 |
 | `custom_kits_potion_minutes` | `8` | Longest duration of added potion effects, 1 to 60 |
 
-`custom_kits_blocked_items` and all [messages](../guide/messages.md) can only be changed in the file.
+`custom_kits_blocked_items`, `leagues`, `tier_list`, `leaderboard_stats`, `leaderboard_kits`, `leaderboard_periods`, `leaderboard_default_kit` and all [messages](../guide/messages.md) can only be changed in the file.
 
 ## CTML files
 
@@ -38,6 +51,7 @@ These use [your own designs](../guide/ctml-screens.md). `clear` goes back to the
 | `ctml_kit_select_file` | Kit selection |
 | `ctml_arena_select_file` | Arena selection |
 | `ctml_hologram_file` | Queue hologram |
+| `ctml_ranked_hologram_file` | Ranked queue hologram |
 | `ctml_custom_queue_file` | Custom queue |
 | `ctml_my_kits_file` | A player's kits |
 | `ctml_kit_settings_file` | Kit settings |

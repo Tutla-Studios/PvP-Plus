@@ -5,7 +5,6 @@ import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.fight.Fight;
 import net.tutla.pvpPlus.fight.FightManager;
 import net.tutla.pvpPlus.fight.FightState;
-import net.tutla.pvpPlus.queue.QueueManager;
 import net.tutla.pvpPlus.stats.FightStats;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.*;
@@ -42,11 +41,9 @@ import org.bukkit.inventory.ItemStack;
 public class FightListener implements Listener {
 
     private final FightManager fightManager;
-    private final QueueManager queueManager;
 
     public FightListener(FightManager fightManager) {
         this.fightManager = fightManager;
-        this.queueManager = PvpPlus.getInstance().getQueueManager();
     }
 
     // Cancel lethal damage and hand to FightManager instead of death screen
@@ -321,7 +318,7 @@ public class FightListener implements Listener {
         if (fightManager.isSpectating(player)) {
             fightManager.removeSpectator(player);
         }
-        queueManager.checkAndLeave(player);
+        PvpPlus.getInstance().leaveKitQueues(player);
         PvpPlus.getInstance().getCustomQueue().withdraw(player);
         PvpPlus.getInstance().getPlayerKits().unload(player);
         PvpPlus.getInstance().getKitLayouts().unload(player);

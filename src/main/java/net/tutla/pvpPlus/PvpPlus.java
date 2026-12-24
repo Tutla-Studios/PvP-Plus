@@ -22,6 +22,11 @@ import net.tutla.pvpPlus.listener.PartyChatListener;
 import net.tutla.pvpPlus.party.PartyManager;
 import net.tutla.pvpPlus.placeholder.PvpPlusExpansion;
 import net.tutla.pvpPlus.queue.QueueManager;
+import net.tutla.pvpPlus.queue.RankedQueue;
+import net.tutla.pvpPlus.queue.TierQueue;
+import net.tutla.pvpPlus.rating.RankedManager;
+import net.tutla.pvpPlus.rating.RatingStore;
+import net.tutla.pvpPlus.rating.TierManager;
 import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -51,6 +56,11 @@ public final class PvpPlus extends JavaPlugin {
     private final PlayerKits playerKits = new PlayerKits(getDataFolder(), kitSerializer, getLogger());
     private final KitLayouts kitLayouts = new KitLayouts(getDataFolder(), getLogger());
     private final StatsManager statsManager = new StatsManager(this);
+    private final RatingStore ratingStore = new RatingStore(statsManager);
+    private final RankedManager rankedManager = new RankedManager(ratingStore);
+    private final TierManager tierManager = new TierManager(ratingStore, fightManager, arenaManager);
+    private final RankedQueue rankedQueue = new RankedQueue(fightManager, arenaManager, rankedManager);
+    private final TierQueue tierQueue = new TierQueue(fightManager, arenaManager);
     private final HologramManager hologramManager = new HologramManager(this);
 
     // access functions
@@ -91,14 +101,46 @@ public final class PvpPlus extends JavaPlugin {
     public StatsManager getStatsManager(){
         return statsManager;
     }
+    public RatingStore getRatingStore(){
+        return ratingStore;
+    }
+    public RankedManager getRankedManager(){
+        return rankedManager;
+    }
+    public TierManager getTierManager(){
+        return tierManager;
+    }
+    public RankedQueue getRankedQueue(){
+        return rankedQueue;
+    }
+    public TierQueue getTierQueue(){
+        return tierQueue;
+    }
     public PluginConfig getPluginConfig() {
         return pluginConfig;
     }
 
+    /** Leaves the normal, ranked and tier test queue, but not the custom queue. */
+    public void leaveKitQueues(Player player) {
+        queueManager.checkAndLeave(player);
+        rankedQueue.checkAndLeave(player);
+        tierQueue.checkAndLeave(player);
+    }
 
     public void onSettingsChanged() {
         if (!PlayerKits.isEnabled()) customQueue.clear();
+        if (!RankedManager.isEnabled()) rankedQueue.clear();
+        if (!TierManager.isEnabled()) tierQueue.clear();
+        statsManager.clearBoards();
+        loadRatings();
         hologramManager.respawnAll();
+    }
+
+    /** Reads the leagues and tiers from the config, and the ratings from stats.db if they are needed. */
+    private void loadRatings() {
+        rankedManager.reload();
+        tierManager.reload();
+        if (RankedManager.isEnabled() || TierManager.isEnabled()) ratingStore.load();
     }
 
     private boolean hasPlaceholderApi() {
@@ -113,6 +155,7 @@ public final class PvpPlus extends JavaPlugin {
 
         kitManager.loadAll();
         arenaManager.loadAll();
+        loadRatings();
         commandSystem.initialise();
         if (CtmlFiles.isInstalled()) CtmlFiles.copyExamples();
         hologramManager.enable();
@@ -123,6 +166,11 @@ public final class PvpPlus extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PartyChatListener(partyManager), this);
         getServer().getPluginManager().registerEvents(new FightListener(fightManager), this);
         getServer().getPluginManager().registerEvents(new GuiManager(), this);
+
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            queueManager.tick();
+            rankedQueue.tick();
+        }, 20L, 20L);
 
         getLogger().info("PvP Plugin Loaded!");
 

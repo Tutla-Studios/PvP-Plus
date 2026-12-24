@@ -7,6 +7,8 @@ import net.tutla.pvpPlus.commandSystem.command.PvpSettingsCommand;
 import net.tutla.pvpPlus.arena.Arena;
 import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.kit.Kit;
+import net.tutla.pvpPlus.rating.Tier;
+import net.tutla.pvpPlus.stats.LeaderboardOptions;
 import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -35,6 +37,9 @@ public class CommandSystem {
         commands.add(new PartyCommand(pvpPlus.getPartyManager(), pvpPlus.getFightManager(), pvpPlus.getKitManager(), pvpPlus.getArenaManager()));
         commands.add(new DuelCommand(pvpPlus.getDuelManager(), pvpPlus.getFightManager(), pvpPlus.getKitManager()));
         commands.add(new QueueCommand(pvpPlus.getQueueManager(), pvpPlus.getKitManager()));
+        commands.add(new RankedCommand());
+        commands.add(new TierTestCommand());
+        commands.add(new TierCommand());
         commands.add(new LeaveFightCommand(pvpPlus.getFightManager()));
         commands.add(new SpectateCommand(pvpPlus.getFightManager()));
         commands.add(new StatsCommand(pvpPlus.getStatsManager()));
@@ -131,6 +136,30 @@ public class CommandSystem {
             case "<kit>" -> {
                 return pvpPlus.getKitManager().getAllKits().stream()
                         .map(Kit::getName)
+                        .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<serverkit>" -> {
+                return pvpPlus.getKitManager().getServerKits().stream()
+                        .map(Kit::getName)
+                        .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<tier>" -> {
+                return pvpPlus.getTierManager().tiers().stream()
+                        .map(Tier::id)
+                        .filter(id -> id.startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<boardstat>" -> {
+                return LeaderboardOptions.stats().stream()
+                        .map(stat -> stat.key)
+                        .filter(key -> key.startsWith(arg.toLowerCase()))
+                        .toList();
+            }
+            case "<boardkit>" -> {
+                return StatsManager.kitChoices().stream()
+                        .map(LeaderboardOptions::keyOf)
                         .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
                         .toList();
             }

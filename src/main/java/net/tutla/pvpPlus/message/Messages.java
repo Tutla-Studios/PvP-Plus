@@ -72,6 +72,11 @@ public final class Messages {
         }
     }
 
+    /** Plain text in a colour from the config, such as <red> or <#8b5a2b>. */
+    public static Component styled(String color, String text) {
+        return MM.deserialize(color + "<text>", Placeholder.unparsed("text", text));
+    }
+
     private static String raw(String path) {
         return PvpPlus.getInstance().getPluginConfig().getMessage(path);
     }

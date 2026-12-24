@@ -12,6 +12,7 @@ import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +37,14 @@ public final class StatsManager {
 
     private static final long REFRESH_MILLIS = 30_000;
     private static final long MAX_AGE_MILLIS = 600_000; // fights also drop out of the last 7 or 30 days
+
+    public interface DatabaseQuery<T> {
+        T run(Connection db) throws SQLException;
+    }
+
+    public interface DatabaseChange {
+        void run(Connection db) throws SQLException;
+    }
 
     private interface Query<T> {
         T run() throws SQLException;
@@ -77,6 +86,7 @@ public final class StatsManager {
 
     /** Null if statistics are turned off. */
     public FightStats begin(FightType type, List<FightTeam> teams, Kit kit) {
+        if (type == FightType.TIER_TEST) return null; // tests don't count
         return isEnabled() ? new FightStats(kit.isPlayerMade() ? CUSTOM_KIT : kit.getName(), type, teams) : null;
     }
 
@@ -92,6 +102,11 @@ public final class StatsManager {
                 plugin.getLogger().log(Level.SEVERE, "Could not save the statistics of a fight", e);
             }
         });
+    }
+
+    /** Boards are loaded again with the new settings. */
+    public void clearBoards() {
+        boards.clear();
     }
 
     public void forget(Player player) {
@@ -150,22 +165,50 @@ public final class StatsManager {
     }
 
     public void leaderboard(Leaderboard.Key key, Consumer<Leaderboard> callback) {
+        PvpPlus pvpPlus = PvpPlus.getInstance();
+        if (!key.stat().isCounted()) {
+            boolean ready = key.stat().isAvailable() && pvpPlus.getRatingStore().isReady();
+            callback.accept(!ready ? null : key.stat() == StatType.ELO
+                    ? pvpPlus.getRankedManager().board(key.kit()) : pvpPlus.getTierManager().board(key.kit()));
+            return;
+        }
+        long refreshMillis = 1000L * pvpPlus.getPluginConfig().getInt(ConfigSetting.LEADERBOARD_REFRESH_SECONDS);
+        int minFights = pvpPlus.getPluginConfig().getInt(ConfigSetting.LEADERBOARD_MIN_FIGHTS);
         CachedBoard cached = boards.get(key);
         long now = System.currentTimeMillis();
         if (cached != null) {
             long age = now - cached.loadedAt();
-            if (age < REFRESH_MILLIS || cached.saves() == saves && age < MAX_AGE_MILLIS) {
+            if (age < refreshMillis || cached.saves() == saves && age < MAX_AGE_MILLIS) {
                 callback.accept(cached.board());
                 return;
             }
         }
         if (!enqueue(waitingForBoard, key, callback)) return;
         int savesBefore = saves;
-        query(() -> database.leaderboard(key), board -> {
+        query(() -> database.leaderboard(key, minFights), board -> {
             boards.values().removeIf(old -> now - old.loadedAt() > MAX_AGE_MILLIS);
             // A failure is remembered too, so holograms don't try again every second
             boards.put(key, new CachedBoard(board, board == null ? -1 : savesBefore, now));
             finish(waitingForBoard, key, board);
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Other tables in the same database, which also work while statistics are off
+    // -------------------------------------------------------------------------
+
+    public <T> void read(DatabaseQuery<T> query, Consumer<T> callback) {
+        query(() -> query.run(database.open()), callback);
+    }
+
+    /** Everything in the change is saved, or nothing if it fails. */
+    public void write(String failure, DatabaseChange change) {
+        executor.execute(() -> {
+            try {
+                database.change(change);
+            } catch (SQLException e) {
+                plugin.getLogger().log(Level.SEVERE, failure, e);
+            }
         });
     }
 

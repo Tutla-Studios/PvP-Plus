@@ -16,6 +16,10 @@ isdoc: true
 | `/duel accept`, `deny`, `view` | Answer a request, or look at its kit |
 | `/duel toggle` | Turn duel requests to you on or off |
 | `/queue` | Queue for a kit |
+| `/ranked` | The [ranked queue](../guide/ranked.md) |
+| `/tiertest` | Wait for a [tier test](../guide/tiers.md), or start one as a tester |
+| `/tier [player]` | The tiers of a player |
+| `/tier pending` | Tests you still have to choose a tier for |
 | `/spectate <player>` | Watch a fight |
 | `/leavefight` | Forfeit, or stop watching |
 | `/party create`, `leave`, `list`, `chat` | Make, leave or list your party, or switch party chat |
@@ -28,7 +32,7 @@ isdoc: true
 | `/kits create <name>`, `rename <kit> <name>` | Make or rename a kit |
 | `/kits layout [kit]` | Rearrange a server kit |
 | `/stats [player] [kit]` | [Statistics](../guide/statistics.md) of a player |
-| `/leaderboard [stat] [kit]` | The best players |
+| `/leaderboard [stat] [kit] [period]` | The best players |
 
 ## For admins
 
@@ -42,8 +46,13 @@ isdoc: true
 | `/kit create <name>`, `save <name>`, `load <name>` | Make a [kit](../guide/kits.md), fill it from your inventory, or try it |
 | `/kit icon <name>`, `rounds <name> <n>` | Set its icon and usual number of rounds |
 | `/kit list`, `delete <name>` | Manage kits |
-| `/pvpholograms create <queue\|leaderboard\|stats> [name]` | Place a [hologram](../guide/holograms.md) |
+| `/pvpholograms create <queue\|ranked\|leaderboard\|stats> [name]` | Place a [hologram](../guide/holograms.md) |
+| `/pvpholograms edit <name> <stat\|kit\|period\|places> <value>` | Change what a leaderboard shows |
 | `/pvpholograms move <name>`, `remove <name>`, `list` | Manage holograms |
+| `/ranked set <player> <kit> <elo>` | Set someone's Elo |
+| `/ranked reset <player\|all> [kit]` | Reset Elo. For `all`, add `confirm` at the end |
+| `/tier tester add <player> [kit]`, `remove <player> [kit]`, `list` | Manage [tier testers](../guide/tiers.md) |
+| `/tier set <player> <kit> <tier>`, `clear <player> <kit>` | Set or remove a tier |
 | `/pvpsettings` | List all [settings](settings.md) |
 | `/pvpsettings <setting> <value>` | Change a setting |
 | `/pvpsettings reload` | Read `config.yml` again |

@@ -26,6 +26,7 @@ import org.bukkit.scoreboard.*;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 public class FightManager {
@@ -58,6 +59,15 @@ public class FightManager {
      * For FFA each player is their own team.
      */
     public boolean startFight(FightType type, List<FightTeam> teams, Arena arena, Kit kit, int rounds) {
+        return startFight(type, teams, arena, kit, rounds, null);
+    }
+
+    /**
+     * onEnd is called once with the winner, and whether they won enough rounds rather than the others leaving.
+     * It isn't called if the server stops in the middle of the fight.
+     */
+    public boolean startFight(FightType type, List<FightTeam> teams, Arena arena, Kit kit, int rounds,
+                              BiConsumer<FightTeam, Boolean> onEnd) {
         if (arena.isInUse()) return false;
         // Validate no one is already in a fight
         for (FightTeam team : teams) {
@@ -70,12 +80,13 @@ public class FightManager {
             for (UUID uuid : team.getMembers()) {
                 PvpPlus.getInstance().getCustomQueue().remove(uuid);
                 Player member = Bukkit.getPlayer(uuid);
-                if (member != null) PvpPlus.getInstance().getQueueManager().checkAndLeave(member);
+                if (member != null) PvpPlus.getInstance().leaveKitQueues(member);
             }
         }
 
         arena.setInUse(true);
         Fight fight = new Fight(type, teams, arena, kit, rounds);
+        fight.setOnEnd(onEnd);
         fight.setStats(PvpPlus.getInstance().getStatsManager().begin(type, teams, kit));
         fights.put(fight.getId(), fight);
         teams.forEach(team ->
@@ -319,6 +330,7 @@ public class FightManager {
 
         // Print fight summary to all participants
         sendFightSummary(fight, winner);
+        if (fight.getOnEnd() != null) fight.getOnEnd().accept(winner, fight.getDecidedWinner() != null);
 
         // Restore arena, teleport everyone out, clean up
         fight.setActiveTask(new BukkitRunnable() {

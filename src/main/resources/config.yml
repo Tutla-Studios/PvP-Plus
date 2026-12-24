@@ -27,6 +27,7 @@ ctml_hologram_file: "" # queue holograms
 ctml_custom_queue_file: ""
 ctml_my_kits_file: ""
 ctml_kit_settings_file: ""
+ctml_ranked_hologram_file: ""
 ctml_leaderboard_hologram_file: ""
 ctml_stats_hologram_file: ""
 ctml_stats_file: ""
@@ -36,6 +37,145 @@ ctml_leaderboard_file: ""
 # Record every finished fight for /stats, /leaderboard and their holograms.
 # Saved on this server only, in plugins/pvp-plus/stats.db. Turning this off keeps what was recorded.
 stats: false
+
+# What players can choose in /leaderboard. Holograms and placeholders can show every stat, kit and period.
+# Stats of a feature that is turned off are left out by themselves.
+leaderboard_stats:
+  - "wins"
+  - "winrate"
+  - "streak"
+  - "best-streak"
+  - "kills"
+  - "kdr"
+  - "damage"
+  - "playtime"
+  - "losses"
+  - "fights"
+  - "rounds-won"
+  - "deaths"
+  - "hits"
+  - "combo"
+  - "totems"
+  - "elo"
+  - "tier"
+# Names of server kits, "all" for all kits together, "custom" for kits made by players, or "*" for everything
+leaderboard_kits:
+  - "*"
+# all, month (last 30 days) or week (last 7 days)
+leaderboard_periods:
+  - "all"
+  - "month"
+  - "week"
+# The board that opens first
+leaderboard_default_stat: "wins"
+leaderboard_default_kit: "all"
+leaderboard_default_period: "all"
+# How many places are shown, up to 27
+leaderboard_places: 10
+# Fights needed for the winrate and kdr boards, so one lucky fight doesn't lead them
+leaderboard_min_fights: 10
+# How old a board can be before it is loaded again
+leaderboard_refresh_seconds: 30
+
+# A second queue where players win and lose Elo, with /ranked. Also works while stats is off.
+ranked: false
+# Show Normal and Ranked tabs in /queue
+ranked_tab: true
+# The Elo everyone starts with, separately for each kit
+ranked_start_elo: 1000
+# The most Elo one fight can win or lose. Between equal players it is half of this.
+ranked_k_factor: 32
+# The biggest Elo difference between opponents, and how much it grows for every 10 seconds of waiting
+ranked_gap: 100
+ranked_gap_growth: 50
+# Give players a league based on their Elo
+ranked_leagues: true
+# The leagues are spread evenly between ranked_start_elo and the best player's Elo, so they move with the best
+# player. Each level is at least this much Elo wide, so the first winner isn't in the best league right away.
+ranked_league_width: 50
+# From the worst to the best. Add, remove, reorder or rename them as you like, nobody loses Elo by it.
+# levels is how many parts a league has: with 3, they are III, II and I, and I is the best.
+# color is a MiniMessage colour, and icon is an item.
+leagues:
+  - name: "Wood"
+    color: "<#a0784b>"
+    icon: "oak_planks"
+    levels: 3
+  - name: "Copper"
+    color: "<#e0784e>"
+    icon: "copper_ingot"
+    levels: 3
+  - name: "Iron"
+    color: "<#d8d8d8>"
+    icon: "iron_ingot"
+    levels: 3
+  - name: "Gold"
+    color: "<gold>"
+    icon: "gold_ingot"
+    levels: 3
+  - name: "Emerald"
+    color: "<#2ecc71>"
+    icon: "emerald"
+    levels: 3
+  - name: "Diamond"
+    color: "<aqua>"
+    icon: "diamond"
+    levels: 3
+  - name: "Netherite"
+    color: "<#7a6a70>"
+    icon: "netherite_ingot"
+    levels: 3
+
+# Tiers that players get by fighting a tier tester, with /tiertest and /tier. Not connected to Elo.
+tiers: false
+# tester: the tester chooses the tier after the fight.
+# auto: the share of rounds the player won decides, see auto below.
+# Either way, it has to be below the tester's own tier.
+tier_mode: "tester"
+# From the worst to the best. Add, remove, reorder or rename them as you like.
+# Players keep their tier as long as its id stays the same, so change the name and not the id.
+# auto is the percentage of rounds a player has to win for the tier. Leave it out to never give it automatically.
+tier_list:
+  - id: "lt5"
+    name: "LT5"
+    color: "<gray>"
+    auto: 0
+  - id: "ht5"
+    name: "HT5"
+    color: "<gray>"
+    auto: 15
+  - id: "lt4"
+    name: "LT4"
+    color: "<green>"
+    auto: 25
+  - id: "ht4"
+    name: "HT4"
+    color: "<green>"
+    auto: 40
+  - id: "lt3"
+    name: "LT3"
+    color: "<aqua>"
+    auto: 50
+  - id: "ht3"
+    name: "HT3"
+    color: "<aqua>"
+    auto: 60
+  - id: "lt2"
+    name: "LT2"
+    color: "<light_purple>"
+    auto: 75
+  - id: "ht2"
+    name: "HT2"
+    color: "<light_purple>"
+    auto: 85
+  - id: "lt1"
+    name: "LT1"
+    color: "<gold>"
+    auto: 95
+  - id: "ht1"
+    name: "HT1"
+    color: "<gold>"
+    auto: 100
 
 # Let players make their own kits with /kits, and use them in duels and the custom queue.
 custom_kits: false
@@ -119,6 +259,10 @@ messages:
     stats-disabled: "Statistics are turned off on this server."
     stats-failed: "Could not read the statistics. Please tell an admin."
     no-stats: "<yellow><player></yellow> hasn't finished a fight here yet."
+    ranked-disabled: "Ranked is turned off on this server."
+    tiers-disabled: "Tiers are turned off on this server."
+    ratings-loading: "Ratings are still being loaded. Try again in a moment."
+    hologram-not-editable: "Only leaderboards can be edited, and <yellow><hologram></yellow> isn't one."
     holograms-not-saved: "Could not save holograms.yml. Check the console for details."
     # Fights
     no-arena: "No arenas are available right now."
@@ -129,6 +273,12 @@ messages:
     cannot-spectate: "That player is not in a fight, or you are already in one."
     duels-disabled: "That player has duel requests disabled."
     already-in-queue: "You're already in a queue."
+    # Tier tests
+    not-a-tester: "You aren't a tier tester for <yellow><kit></yellow>."
+    tester-needs-tier: "Your own tier with <yellow><kit></yellow> has to be above every tier you give."
+    tier-too-high: "<yellow><player></yellow> already has your tier or a better one."
+    already-tester: "<yellow><player></yellow> already is a tester for <yellow><kit></yellow>."
+    no-tester: "<yellow><player></yellow> isn't a tester for <yellow><kit></yellow>."
     # Parties
     not-in-party: "You are not in a party."
     already-in-party: "You're already in a party."
@@ -158,6 +308,15 @@ messages:
     config-reloaded: "Config reloaded."
     hologram-created: "Hologram <yellow><hologram></yellow> created."
     hologram-moved: "Hologram <yellow><hologram></yellow> moved here."
+    hologram-edited: "Hologram <yellow><hologram></yellow> changed."
+    # Ranked and tiers
+    elo-set: "<yellow><player></yellow> now has <white><elo></white> Elo with <yellow><kit></yellow>."
+    elo-reset: "Reset the Elo of <yellow><player></yellow>. <gray>(<kit>)"
+    elo-reset-all: "Reset the Elo of everyone. <gray>(<kit>)"
+    tier-set: "<yellow><player></yellow> now has <tier> with <yellow><kit></yellow>."
+    tier-cleared: "Removed the tier of <yellow><player></yellow> with <yellow><kit></yellow>."
+    tester-added: "<yellow><player></yellow> is now a tier tester. <gray>(<kit>)"
+    tester-removed: "<yellow><player></yellow> is no longer a tier tester. <gray>(<kit>)"
     # Arenas
     arena-created:
       - "Arena <yellow><arena></yellow> setup started."
@@ -189,6 +348,8 @@ messages:
     # Fights
     duel-sent: "Duel request sent to <yellow><player></yellow>. <gray>(30s to accept)"
     queue-joined: "Joined queue for <yellow><kit></yellow>!"
+    ranked-queue-joined: "Joined the ranked queue for <yellow><kit></yellow>!"
+    tier-queue-joined: "You are waiting for a tier test with <yellow><kit></yellow>."
     proposal-added: "You are waiting for someone to fight you with <yellow><kit></yellow>."
     fight-started: "Fight started!"
     items-restored: "Your items from before your last fight were given back."
@@ -201,6 +362,10 @@ messages:
     no-kits-configured: "No kits configured yet."
     no-holograms: "No holograms yet."
     kit-config-unavailable: "Config for kit <white><kit></white> is not implemented yet."
+    # Tiers
+    no-tiers: "<white><player></white> has no tier yet."
+    no-testers: "There are no tier testers yet. Add one with <white>/tier tester add</white>."
+    no-pending-tests: "You have no tests to decide."
     # Requests
     request-denied: "You denied the <type>."
     request-denied-by: "<white><player></white> denied your <type>."
@@ -306,6 +471,26 @@ messages:
     list-header: "<green>--- Holograms ---"
     list-entry: "<white><hologram> <gray>(<template>) | <location> in <world>"
 
+  ranked:
+    # Sent after a ranked fight, with or without leagues
+    result: "<gray><kit>: <white><elo> Elo <gray>(<change>)"
+    result-league: "<gray><kit>: <white><elo> Elo <gray>(<change>) <dark_gray>| <league>"
+    confirm-reset: "<red>This resets the Elo of everyone (<kit>) and can't be undone. <gray>Confirm with <white><command>"
+
+  tier:
+    untested: "<gray>untested"
+    waiting: "<yellow><player> <gray>is waiting for a <white><kit></white> tier test. <click:run_command:'/tiertest'><aqua>[Open]</aqua></click>"
+    choose: "<yellow>Choose the <white><kit></white> tier for <white><player></white>. <gray>If the menu closes, use <white>/tier pending</white>."
+    undecided: "<gray><white><player></white> will now choose your <white><kit></white> tier."
+    received: "<green>Your <white><kit></white> tier is now <tier>!"
+    given: "<green>You gave <white><player></white> <tier> for <white><kit></white>."
+    dismissed: "<yellow><player> got no <kit> tier."
+    abandoned: "<yellow>Someone left the <kit> tier test of <player>, so it gives no tier."
+    list-header: "<green>--- Tiers of <player> ---"
+    list-entry: "<white><kit><gray>: <tier>"
+    tester-header: "<green>--- Tier testers ---"
+    tester-entry: "<white><player> <gray>(<kit>)"
+
   stats:
     all-kits: "All kits"
     custom-kits: "Custom kits"
@@ -321,6 +506,15 @@ messages:
       kdr: "K/D"
       damage: "Damage (hearts)"
       playtime: "Time in fights"
+      losses: "Losses"
+      fights: "Fights"
+      rounds-won: "Rounds won"
+      deaths: "Deaths"
+      hits: "Hits"
+      combo: "Best combo"
+      totems: "Totems popped"
+      elo: "Elo"
+      tier: "Tier"
     periods:
       all: "All time"
       month: "Last 30 days"
@@ -344,6 +538,8 @@ messages:
       split: "Party split"
       ffa: "Free for all"
       queue: "Queue"
+      ranked: "Ranked"
+      tier-test: "Tier test"
 
   settings:
     list-header: "<gold>--- PvP Settings ---"
@@ -363,12 +559,28 @@ messages:
       ctml_custom_queue_file: "Your own custom queue screen"
       ctml_my_kits_file: "Your own screen for a player's kits"
       ctml_kit_settings_file: "Your own kit settings screen"
+      ctml_ranked_hologram_file: "Your own ranked queue hologram"
       ctml_leaderboard_hologram_file: "Your own leaderboard hologram"
       ctml_stats_hologram_file: "Your own statistics hologram"
       ctml_stats_file: "Your own statistics screen"
       ctml_stats_kit_file: "Your own screen for the statistics of one kit"
       ctml_leaderboard_file: "Your own leaderboard screen"
       stats: "Record fights for /stats and /leaderboard"
+      leaderboard_default_stat: "The stat /leaderboard opens with"
+      leaderboard_default_period: "The period /leaderboard opens with"
+      leaderboard_places: "Places shown on leaderboards"
+      leaderboard_min_fights: "Fights needed for the winrate and kdr boards"
+      leaderboard_refresh_seconds: "How often leaderboards are loaded again"
+      ranked: "Ranked queue with Elo"
+      ranked_tab: "Show Normal and Ranked tabs in /queue"
+      ranked_start_elo: "Elo everyone starts with"
+      ranked_k_factor: "The most Elo one fight can win or lose"
+      ranked_gap: "Biggest Elo difference between opponents"
+      ranked_gap_growth: "How much that grows for every 10 seconds of waiting"
+      ranked_leagues: "Give players a league based on their Elo"
+      ranked_league_width: "Least Elo between two levels of a league"
+      tiers: "Tier tests with /tiertest"
+      tier_mode: "Who decides the tier: the tester, or the score (auto)"
       custom_kits: "Let players make and fight with their own kits"
       custom_kits_max: "Custom kits per player"
       custom_kits_potion_level: "Highest level of effects added to potions"
@@ -378,6 +590,11 @@ messages:
   # Plain text, colours are set in the .ctml file.
   ctml:
     queue-title: "Join a queue"
+    ranked-title: "Ranked queue"
+    normal: "Normal"
+    ranked: "Ranked"
+    elo: "Elo"
+    tier: "Tier"
     kit-title: "Select a kit"
     arena-title: "Select an arena"
     duel-title: "Duel"
@@ -479,6 +696,13 @@ messages:
         - "<gray>Players in queue: <white><count>"
         - "<gray>Rounds: <white><rounds>"
         - "<green>Someone is waiting! Click to join."
+      ranked-title: "<gold>⚔ Ranked — Select Kit"
+      ranked-lore: "<gray>Your Elo: <white><elo>"
+      tab-normal: "<yellow>Normal"
+      tab-ranked: "<aqua>Ranked"
+      rating: "<yellow>Your average Elo: <white><elo>"
+      rating-league: "<gray>League: <league>"
+      unrated: "<gray>You haven't played ranked yet"
       custom-name: "<gold>Custom"
       custom-lore:
         - "<gray>Players waiting: <white><count>"
@@ -554,6 +778,46 @@ messages:
         - "<aqua>Icon"
         - "<gray>Click to change"
       view: "<aqua>View kit"
+    tier-test:
+      title: "<gold>Tier tests"
+      kit:
+        - "<yellow><kit>"
+        - "<gray>Your tier: <tier>"
+        - "<gray>Players waiting: <white><count>"
+        - "<gray>Rounds: <white><rounds>"
+      join-hint: "<green>Click to wait for a tester"
+      leave-hint: "<red>Click to stop waiting"
+      tester-hint: "<aqua>Right click to see who is waiting"
+      pending:
+        - "<yellow>Tests to decide: <white><count>"
+        - "<gray>Click to choose the tiers"
+    tier-waiting:
+      title: "<gold>Waiting: <white><kit>"
+      player:
+        - "<yellow><player>"
+        - "<gray>Current tier: <tier>"
+        - "<green>Click to start the test"
+      refresh: "<aqua>Refresh"
+    tier-pending:
+      title: "<gold>Tests to decide"
+      test:
+        - "<yellow><player>"
+        - "<gray>Kit: <white><kit>"
+        - "<gray>Rounds they won: <white><won></white>, lost: <white><lost>"
+        - "<green>Click to choose their tier"
+    tier-give:
+      title: "<gold>Tier for <white><player>"
+      info:
+        - "<yellow><player>"
+        - "<gray>Kit: <white><kit>"
+        - "<gray>Rounds they won: <white><won></white>, lost: <white><lost>"
+        - "<gray>Current tier: <tier>"
+      tier:
+        - "<tier>"
+        - "<gray>Click to give this tier"
+      none:
+        - "<red>No new tier"
+        - "<gray>They keep what they had"
     custom-queue:
       title: "<gold>⚔ Custom queue"
       proposal:
@@ -761,6 +1025,9 @@ messages:
         - "<gray>Win streak: <white><streak> <dark_gray>(best <best-streak>)"
         - "<gray>K/D: <white><kdr>"
         - "<yellow>Click for details"
+      # Added below the statistics of players who have an Elo or a tier
+      elo: "<gray>Elo: <white><elo>"
+      tier: "<gray>Tier: <tier>"
       recent: "<yellow>Recent fights"
       leaderboard: "<gold>Leaderboard"
       fight-won:

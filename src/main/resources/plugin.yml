@@ -9,13 +9,15 @@ softdepend: [ CraftyTML, PlaceholderAPI ]
 
 permissions:
   pvpplus.admin:
-    description: "Use every PvP+ admin command (/arena, /kit, /pvpsettings, /pvpholograms)"
+    description: "Use every PvP+ admin command (/arena, /kit, /pvpsettings, /pvpholograms, /ranked set, /tier set and so on)"
     default: op
     children:
       pvpplus.command.arena: true
       pvpplus.command.kit: true
       pvpplus.command.pvpsettings: true
       pvpplus.command.pvpholograms: true
+      pvpplus.command.ranked: true
+      pvpplus.command.tier: true
   pvpplus.command.arena:
     description: "Create, edit, restore and delete arenas"
     default: op
@@ -27,6 +29,12 @@ permissions:
     default: op
   pvpplus.command.pvpholograms:
     description: "Create, move and remove holograms"
+    default: op
+  pvpplus.command.ranked:
+    description: "Set and reset Elo with /ranked. Everyone can use the ranked queue"
+    default: op
+  pvpplus.command.tier:
+    description: "Manage tier testers and set tiers with /tier. Everyone can look at tiers"
     default: op
   # Old node from 1.2 and earlier, kept so existing permission setups keep working.
   permission.node:
@@ -51,6 +59,12 @@ commands:
     description: leave a damn fight
   queue:
     description: get into the queue dumbass
+  ranked:
+    description: get into the ranked queue
+  tiertest:
+    description: wait for a tier test
+  tier:
+    description: view and manage tiers
   spectate:
     description: uhh spectate shi
   stats:

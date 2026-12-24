@@ -34,6 +34,8 @@ public class PvpSettingsCommand extends TutlaCommand {
                         .setValues(List.of("here", "clear"));
                 case NUMBER -> new CommandTabAutoComplete(setting.key, List.of(), "<values>")
                         .setValues(List.of(String.valueOf(setting.defaultValue)));
+                case CHOICE -> new CommandTabAutoComplete(setting.key, List.of(), "<values>")
+                        .setValues(setting.choices);
                 case CTML_FILE -> new CommandTabAutoComplete(setting.key, List.of(), "<ctml>");
             });
         }
@@ -84,6 +86,7 @@ public class PvpSettingsCommand extends TutlaCommand {
             case LOCATION -> handleLocation(ctx, setting, config);
             case BOOLEAN -> handleBoolean(ctx, setting, config);
             case NUMBER -> handleNumber(ctx, setting, config);
+            case CHOICE -> handleChoice(ctx, setting, config);
             case CTML_FILE -> handleCtmlFile(ctx, setting, config);
         }
         return true;
@@ -131,6 +134,19 @@ public class PvpSettingsCommand extends TutlaCommand {
         boolean saved = config.setInt(setting, value);
         sendResult(ctx, saved, "success.setting-set",
                 "setting", setting.key, "value", config.describe(setting));
+        PvpPlus.getInstance().onSettingsChanged();
+    }
+
+    private void handleChoice(CommandContext ctx, ConfigSetting setting, PluginConfig config) {
+        String value = ctx.args[1].toLowerCase();
+        if (!setting.choices.contains(value)) {
+            ctx.send("error.invalid-value", "value", ctx.args[1], "expected", String.join(", ", setting.choices));
+            return;
+        }
+        boolean saved = config.setString(setting, value);
+        sendResult(ctx, saved, "success.setting-set",
+                "setting", setting.key, "value", config.describe(setting));
+        PvpPlus.getInstance().onSettingsChanged();
     }
 
     private void handleCtmlFile(CommandContext ctx, ConfigSetting setting, PluginConfig config) {

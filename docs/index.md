@@ -22,6 +22,8 @@ New here? [Getting started](getting-started.md) takes you from the download to y
 | [Kits](guide/kits.md) | Saved from your inventory, with all item data |
 | [Duels, queue and spectating](guide/fights.md) | 1v1 challenges and automatic matchmaking, with rounds and a live scoreboard |
 | [Parties](guide/parties.md) | Party chat, party against party, split teams and free for all |
+| [Ranked](guide/ranked.md) | A queue with Elo, matchmaking by skill and leagues you can change |
+| [Tier tests](guide/tiers.md) | Testers fight players and give them a tier |
 | [Custom kits](guide/custom-kits.md) | Players build their own kits without creative mode |
 | [Statistics](guide/statistics.md) | `/stats` and `/leaderboard`, stored on your own server |
 | [Holograms](guide/holograms.md) | Queue, leaderboard and personal statistics in the world |
@@ -46,6 +48,8 @@ Players get their own items, XP, effects and game mode back afterwards, even if 
 | To get | Do this |
 | --- | --- |
 | [Statistics and leaderboards](guide/statistics.md) | `/pvpsettings stats true` |
+| [Ranked queue](guide/ranked.md) | `/pvpsettings ranked true` |
+| [Tier tests](guide/tiers.md) | `/pvpsettings tiers true` |
 | [Custom kits](guide/custom-kits.md) | `/pvpsettings custom_kits true` |
 | [Floating menus](guide/ctml-screens.md) and [holograms](guide/holograms.md) | Install CraftyTML and Tums |
 | [Placeholders and LuckPerms ranks](guide/placeholders.md) | Install PlaceholderAPI |
@@ -61,8 +65,6 @@ Players get their own items, XP, effects and game mode back afterwards, even if 
 
 ## Planned
 
-- Ranked matching per kit
-- ELO based queue
 - Custom site to show rankings
 
 ## Help and links

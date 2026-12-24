@@ -6,6 +6,9 @@ import net.tutla.pvpPlus.ctml.CtmlFiles;
 import net.tutla.pvpPlus.ctml.CtmlStats;
 import net.tutla.pvpPlus.kit.Kit;
 import net.tutla.pvpPlus.message.Messages;
+import net.tutla.pvpPlus.rating.RankedManager;
+import net.tutla.pvpPlus.rating.Tier;
+import net.tutla.pvpPlus.rating.TierManager;
 import net.tutla.pvpPlus.stats.PlayerStats;
 import net.tutla.pvpPlus.stats.StatsManager;
 import net.tutla.pvpPlus.stats.StatsReport;
@@ -50,22 +53,35 @@ public class StatsMenu extends PagedMenu {
     @Override
     protected List<Entry> entries() {
         return report.kits().stream().map(stats -> new Entry(
-                () -> icon(kitIcon(stats.kit), "gui.stats.kit", stats.placeholders("kit", StatsManager.kitName(stats.kit))),
+                () -> withRating(icon(kitIcon(stats.kit), "gui.stats.kit",
+                        stats.placeholders("kit", StatsManager.kitName(stats.kit))), report.uuid(), stats.kit),
                 click -> leave(() -> StatsKitMenu.show(player, report, stats.kit)))).toList();
     }
 
     @Override
     protected void drawButtons() {
         PlayerStats overall = report.overall();
-        set(4, icon(head(report.uuid()), "gui.stats.overall", overall.placeholders("player", report.name())), null);
+        set(4, withRating(icon(head(report.uuid()), "gui.stats.overall",
+                overall.placeholders("player", report.name())), report.uuid(), null), null);
         set(47, icon(Material.CLOCK, "gui.stats.recent"), click -> leave(() -> StatsKitMenu.show(player, report, null)));
         set(51, icon(Material.GOLDEN_SWORD, "gui.stats.leaderboard"),
-                click -> leave(() -> LeaderboardMenu.show(player, LeaderboardMenu.DEFAULT)));
+                click -> leave(() -> LeaderboardMenu.showDefault(player)));
     }
 
     // -------------------------------------------------------------------------
     // Icons
     // -------------------------------------------------------------------------
+
+    /** Adds the Elo and tier below the statistics, if the player has any. The kit is null for all kits. */
+    static ItemStack withRating(ItemStack icon, UUID player, String kit) {
+        PvpPlus plugin = PvpPlus.getInstance();
+        Integer elo = RankedManager.isEnabled() ? plugin.getRankedManager().elo(player, kit) : null;
+        if (elo != null) {
+            icon = withHint(icon, false, "gui.stats.elo", "elo", plugin.getRankedManager().describe(elo, kit));
+        }
+        Tier tier = kit != null && TierManager.isEnabled() ? plugin.getTierManager().tier(player, kit) : null;
+        return tier == null ? icon : withHint(icon, false, "gui.stats.tier", "tier", tier.display());
+    }
 
     static ItemStack head(UUID uuid) {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);

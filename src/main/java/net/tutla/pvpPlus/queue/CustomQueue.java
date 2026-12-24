@@ -50,7 +50,7 @@ public class CustomQueue {
         if (!PlayerKits.checkAccess(player)) return;
         Kit copy = PlayerKits.prepare(player, kit);
         if (copy == null) return;
-        PvpPlus.getInstance().getQueueManager().checkAndLeave(player);
+        PvpPlus.getInstance().leaveKitQueues(player);
         proposals.put(player.getUniqueId(), new Proposal(player.getUniqueId(), player.getName(), copy));
         changed();
         Messages.send(player, "success.proposal-added", "kit", copy.getName());
