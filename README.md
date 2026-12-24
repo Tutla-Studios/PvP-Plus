@@ -4,9 +4,7 @@
 
 📖 **[Documentation](https://wiki.tutla.net/pvp-plus)** · ⬇ **[Modrinth](https://modrinth.com/plugin/pvp-plus-plugin)** · 💬 **[Discord](https://discord.tutla.net)** · ▶ **[Video](https://www.youtube.com/watch?v=R4OQ6nVXjHk)**
 
-[![Watch the PvP+ video on YouTube](https://i.ytimg.com/vi/R4OQ6nVXjHk/maxresdefault.jpg)](https://www.youtube.com/watch?v=R4OQ6nVXjHk)
-
-*▶ Click the picture to watch the video on YouTube.*
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/R4OQ6nVXjHk" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
 ---
 

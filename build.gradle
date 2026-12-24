@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'net.tutla'
-version = '1.3'
+version = '1.4.0'
 ext.mcVersion = '26.4.1'
 // Optional at runtime. Both 1.1.0 versions need Minecraft 26.4.1.
 ext.ctmlVersion = '1.1.0'
