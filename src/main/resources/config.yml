@@ -79,6 +79,9 @@ custom_kits_blocked_items:
 
 # Every message the plugin shows. Colours use MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
 #  - Words in <angle brackets> such as <player> or <kit> are filled in by the plugin.
+#  - With PlaceholderAPI, %placeholders% of other plugins work too, such as %luckperms_prefix%. They are about
+#    the <player> in the message, or else about whoever reads it. For example, to show ranks in party chat:
+#      chat: "%luckperms_prefix%<white><player>: <text>"
 #  - Set a chat message to "" to turn it off.
 #  - Use a list to write a message on several lines.
 messages:
@@ -322,6 +325,25 @@ messages:
       all: "All time"
       month: "Last 30 days"
       week: "Last 7 days"
+
+  # Values of the PlaceholderAPI placeholders. Always shown as plain text, without colours.
+  placeholders:
+    none: "-" # there is nothing to show
+    active-yes: "yes"
+    active-no: "no"
+    versus: " vs "
+    score: "<team1> <wins1> - <wins2> <team2>"
+    states:
+      countdown: "Starting"
+      active: "Fighting"
+      between-rounds: "Round over"
+      ended: "Finished"
+    types:
+      duel: "Duel"
+      party-duel: "Party duel"
+      split: "Party split"
+      ffa: "Free for all"
+      queue: "Queue"
 
   settings:
     list-header: "<gold>--- PvP Settings ---"

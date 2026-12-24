@@ -9,6 +9,7 @@ ext.mcVersion = '26.4.1'
 // Optional at runtime. Both 1.1.0 versions need Minecraft 26.4.1.
 ext.ctmlVersion = '1.1.0'
 ext.tumsVersion = '1.1.0'
+ext.placeholderApiVersion = '2.12.3' // optional at runtime too
 
 repositories {
     mavenCentral()
@@ -29,12 +30,22 @@ repositories {
         }
         filter { includeGroup("maven.modrinth") }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "placeholderapi"
+                url = "https://repo.extendedclip.com/releases/"
+            }
+        }
+        filter { includeGroup("me.clip") }
+    }
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:${mcVersion}.build.+")
     compileOnly("maven.modrinth:ctml:${ctmlVersion}")
     compileOnly("maven.modrinth:tums:${tumsVersion}")
+    compileOnly("me.clip:placeholderapi:${placeholderApiVersion}")
 }
 
 tasks {

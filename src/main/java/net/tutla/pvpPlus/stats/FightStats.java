@@ -89,6 +89,20 @@ public final class FightStats {
         counter.forfeited = !decided;
     }
 
+    /** What was counted for a player so far, as text. Empty if they aren't in this fight. */
+    public Map<String, Object> describe(UUID player) {
+        Counter counter = counters.get(player);
+        if (counter == null) return Map.of();
+        return Map.of(
+                "deaths", counter.deaths,
+                "hits", counter.hits,
+                "combo", counter.combo,
+                "best-combo", counter.bestCombo,
+                "dealt", StatType.hearts(counter.dealt),
+                "taken", StatType.hearts(counter.taken),
+                "totems", counter.totems);
+    }
+
     private Counter opponent(Counter victim, UUID uuid) {
         Counter other = uuid == null ? null : counters.get(uuid);
         return other == null || other.team == victim.team ? null : other;

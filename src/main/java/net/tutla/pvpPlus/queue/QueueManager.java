@@ -96,6 +96,11 @@ public class QueueManager {
         return q == null ? 0 : q.size();
     }
 
+    /** Everyone who is waiting, for any kit. */
+    public int getTotalQueueSize() {
+        return playerQueue.size();
+    }
+
     public Map<String, Queue<UUID>> getAllQueues() { return queues; }
     public void checkAndLeave(Player player){
         if (isInQueue(player)){

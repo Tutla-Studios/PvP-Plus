@@ -5,7 +5,7 @@ api-version: '${mcVersion}'
 authors: [ TutlaMC ]
 description: skibidi
 website: https://tutla.net
-softdepend: [ CraftyTML ]
+softdepend: [ CraftyTML, PlaceholderAPI ]
 
 permissions:
   pvpplus.admin:

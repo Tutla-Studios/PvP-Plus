@@ -138,10 +138,9 @@ public class PartyManager {
     /** Sends a message from the config to every online member, with the party prefix in front. */
     public void broadcastToParty(Party party, String path, Object... placeholders) {
         if (Messages.isDisabled(path)) return;
-        Component message = Component.textOfChildren(
-                Messages.get("party.prefix"), Messages.get(path, placeholders));
         for (Player member : getOnlineMembers(party)) {
-            member.sendMessage(message);
+            member.sendMessage(Component.textOfChildren(
+                    Messages.getFor(member, "party.prefix"), Messages.getFor(member, path, placeholders)));
         }
     }
 

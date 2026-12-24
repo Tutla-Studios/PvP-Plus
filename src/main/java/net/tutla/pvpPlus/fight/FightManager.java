@@ -385,8 +385,14 @@ public class FightManager {
     }
 
     public boolean isSpectating(Player player) {
+        return getSpectatedFight(player) != null;
+    }
+
+    /** The fight this player is watching, or null. */
+    public Fight getSpectatedFight(Player player) {
         return fights.values().stream()
-                .anyMatch(f -> f.getSpectators().contains(player.getUniqueId()));
+                .filter(f -> f.getSpectators().contains(player.getUniqueId()))
+                .findFirst().orElse(null);
     }
 
     // -------------------------------------------------------------------------
@@ -511,17 +517,17 @@ public class FightManager {
 
         Objective obj = sb.registerNewObjective(
                 "fight", Criteria.DUMMY,
-                Messages.get("scoreboard.title"));
+                Messages.getFor(player, "scoreboard.title"));
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         int line = fight.getTeams().size() + 2;
         setScore(obj, Component.empty(), line--);
-        setScore(obj, Messages.get("scoreboard.round",
+        setScore(obj, Messages.getFor(player, "scoreboard.round",
                 "round", fight.getCurrentRound(), "rounds", fight.getTotalRounds()), line--);
         setScore(obj, Component.empty(), line--);
 
         for (FightTeam team : fight.getTeams()) {
-            setScore(obj, Messages.get("scoreboard.team",
+            setScore(obj, Messages.getFor(player, "scoreboard.team",
                     "team", team.getName(), "wins", team.getRoundWins()), line--);
         }
 
@@ -586,22 +592,20 @@ public class FightManager {
 
     private void broadcastTitle(Fight fight, String title, String subtitle, int in, int stay, int out,
                                 Object... placeholders) {
-        Title t = Title.title(
-                Messages.get(title, placeholders),
-                Messages.get(subtitle, placeholders),
-                Title.Times.times(
-                        Duration.ofMillis(in * 50L),
-                        Duration.ofMillis(stay * 50L),
-                        Duration.ofMillis(out * 50L)
-                )
+        Title.Times times = Title.Times.times(
+                Duration.ofMillis(in * 50L),
+                Duration.ofMillis(stay * 50L),
+                Duration.ofMillis(out * 50L)
         );
         for (UUID uuid : fight.getAllParticipants()) {
             Player p = Bukkit.getPlayer(uuid);
-            if (p != null) p.showTitle(t);
+            if (p != null) p.showTitle(Title.title(
+                    Messages.getFor(p, title, placeholders), Messages.getFor(p, subtitle, placeholders), times));
         }
         for (UUID uuid : fight.getSpectators()) {
             Player p = Bukkit.getPlayer(uuid);
-            if (p != null) p.showTitle(t);
+            if (p != null) p.showTitle(Title.title(
+                    Messages.getFor(p, title, placeholders), Messages.getFor(p, subtitle, placeholders), times));
         }
     }
 
@@ -613,15 +617,13 @@ public class FightManager {
     }
 
     private void broadcastToFight(Fight fight, String path, Object... placeholders) {
-        if (Messages.isDisabled(path)) return;
-        Component msg = Messages.get(path, placeholders);
         for (UUID uuid : fight.getAllParticipants()) {
             Player p = Bukkit.getPlayer(uuid);
-            if (p != null) p.sendMessage(msg);
+            if (p != null) Messages.send(p, path, placeholders);
         }
         for (UUID uuid : fight.getSpectators()) {
             Player p = Bukkit.getPlayer(uuid);
-            if (p != null) p.sendMessage(msg);
+            if (p != null) Messages.send(p, path, placeholders);
         }
     }
 
@@ -632,6 +634,13 @@ public class FightManager {
     public Fight getFight(Player player) { return playerFight.get(player.getUniqueId()); }
     public boolean isInFight(Player player) { return playerFight.containsKey(player.getUniqueId()); }
     public Collection<Fight> getAllFights() { return fights.values(); }
+
+    /** The fight in this arena, or null. */
+    public Fight getFightIn(Arena arena) {
+        return fights.values().stream()
+                .filter(f -> f.getArena().getName().equals(arena.getName()))
+                .findFirst().orElse(null);
+    }
 
     private Location getExitLocation(Fight fight) {
         return PvpPlus.getInstance().getPluginConfig()

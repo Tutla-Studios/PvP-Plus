@@ -11,6 +11,7 @@ import java.util.*;
 public class Fight {
 
     private final UUID id = UUID.randomUUID();
+    private final long started = System.currentTimeMillis();
     private final FightType type;
     private final List<FightTeam> teams;
     private final Arena arena;
@@ -47,6 +48,7 @@ public class Fight {
 
     // --- Getters ---
     public UUID getId() { return id; }
+    public long getStarted() { return started; }
     public FightType getType() { return type; }
     public List<FightTeam> getTeams() { return teams; }
     public Arena getArena() { return arena; }

@@ -8,7 +8,11 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.tutla.pvpPlus.PvpPlus;
+import net.tutla.pvpPlus.placeholder.ExternalPlaceholders;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +27,7 @@ public final class Messages {
 
     public static void send(Audience target, String path, Object... placeholders) {
         if (isDisabled(path)) return;
-        target.sendMessage(get(path, placeholders));
+        target.sendMessage(getFor(target instanceof Player player ? player : null, path, placeholders));
     }
 
     public static boolean isDisabled(String path) {
@@ -31,15 +35,22 @@ public final class Messages {
     }
 
     public static Component get(String path, Object... placeholders) {
-        return format(path, MM.deserialize(raw(path), resolver(placeholders)));
+        return getFor(null, path, placeholders);
+    }
+
+    /** The viewer is who %placeholders% of other plugins are about, unless the message names another player. */
+    public static Component getFor(Player viewer, String path, Object... placeholders) {
+        OfflinePlayer subject = subject(viewer, placeholders);
+        return format(path, subject, parse(raw(path), subject, resolver(placeholders)));
     }
 
     public static List<Component> getLines(String path, Object... placeholders) {
         if (isDisabled(path)) return List.of();
         TagResolver resolver = resolver(placeholders);
+        OfflinePlayer subject = subject(null, placeholders);
         List<Component> lines = new ArrayList<>();
         for (String line : raw(path).split("\n", -1)) {
-            lines.add(format(path, MM.deserialize(line, resolver)));
+            lines.add(format(path, subject, parse(line, subject, resolver)));
         }
         return lines;
     }
@@ -65,11 +76,36 @@ public final class Messages {
         return PvpPlus.getInstance().getPluginConfig().getMessage(path);
     }
 
-    private static Component format(String path, Component message) {
+    private static Component parse(String text, OfflinePlayer subject, TagResolver resolver) {
+        ExternalPlaceholders.Result filled = ExternalPlaceholders.fill(subject, text);
+        return MM.deserialize(filled.text(), resolver, filled.tags());
+    }
+
+    /**
+     * Who the message is about: its <player>, so that a rank stands next to the right name, or its <team>
+     * if that is a single player. Otherwise the viewer. Null if that player isn't known.
+     */
+    private static OfflinePlayer subject(Player viewer, Object... placeholders) {
+        OfflinePlayer subject = viewer;
+        for (int i = 0; i + 1 < placeholders.length; i += 2) {
+            if (!(placeholders[i + 1] instanceof String name)) continue;
+            if (placeholders[i].equals("player")) {
+                Player online = Bukkit.getPlayerExact(name);
+                return online != null ? online : Bukkit.getOfflinePlayerIfCached(name);
+            }
+            if (placeholders[i].equals("team")) {
+                Player online = Bukkit.getPlayerExact(name);
+                if (online != null) subject = online;
+            }
+        }
+        return subject;
+    }
+
+    private static Component format(String path, OfflinePlayer subject, Component message) {
         String section = path.substring(0, Math.max(0, path.indexOf('.')));
         if (!FORMATTED_SECTIONS.contains(section)) return message;
         String format = raw("formats." + section);
-        return format.isEmpty() ? message : MM.deserialize(format, Placeholder.component("message", message));
+        return format.isEmpty() ? message : parse(format, subject, Placeholder.component("message", message));
     }
 
     private static TagResolver resolver(Object... placeholders) {

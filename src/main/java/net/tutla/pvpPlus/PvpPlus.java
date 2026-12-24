@@ -20,6 +20,7 @@ import net.tutla.pvpPlus.listener.EventListeners;
 import net.tutla.pvpPlus.listener.FightListener;
 import net.tutla.pvpPlus.listener.PartyChatListener;
 import net.tutla.pvpPlus.party.PartyManager;
+import net.tutla.pvpPlus.placeholder.PvpPlusExpansion;
 import net.tutla.pvpPlus.queue.QueueManager;
 import net.tutla.pvpPlus.stats.StatsManager;
 import org.bukkit.command.Command;
@@ -100,6 +101,10 @@ public final class PvpPlus extends JavaPlugin {
         hologramManager.respawnAll();
     }
 
+    private boolean hasPlaceholderApi() {
+        return getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
+    }
+
     // actual shi
     @Override
     public void onEnable() {
@@ -111,6 +116,7 @@ public final class PvpPlus extends JavaPlugin {
         commandSystem.initialise();
         if (CtmlFiles.isInstalled()) CtmlFiles.copyExamples();
         hologramManager.enable();
+        if (hasPlaceholderApi()) PvpPlusExpansion.enable(this);
 
 
         getServer().getPluginManager().registerEvents(new EventListeners(), this);
@@ -132,6 +138,7 @@ public final class PvpPlus extends JavaPlugin {
     public void onDisable() {
         // Give everyone still in a fight their own items back before the server stops
         if (pluginConfig != null) fightManager.shutdown();
+        if (hasPlaceholderApi()) PvpPlusExpansion.disable();
         hologramManager.disable();
         statsManager.shutdown();
     }

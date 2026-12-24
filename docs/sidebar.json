@@ -1,0 +1,38 @@
+{
+    "github": "https://github.com/Tutla-Studios/PvP-Plus",
+    "modrinth": "https://modrinth.com/plugin/pvp-plus-plugin",
+    "website": "https://tutla.net",
+    "faq": {
+        "Which server does PvP+ need?": "Paper 26.4.1 with Java 25 or newer. Players install nothing.",
+        "Do I need CraftyTML, Tums or PlaceholderAPI?": "No, they are optional. CraftyTML and Tums add floating screens and holograms, and PlaceholderAPI adds placeholders. Without them, menus are normal inventories.",
+        "Do players lose their own items in a fight?": "No. Their items, XP, effects and game mode are saved before the fight and given back afterwards, even if the server stops in between. Kit-only servers can turn this off with restore_inventory.",
+        "Why does it say no arenas are available?": "Each arena holds one fight at a time, so all of them are in use, or none is set up yet. Check with /arena list.",
+        "Why does /stats say statistics are turned off?": "They are off by default. An admin turns them on with /pvpsettings stats true, and only fights after that are recorded.",
+        "Where are statistics stored?": "In plugins/pvp-plus/stats.db on your own server. They are sent nowhere.",
+        "How many rounds does a fight have?": "The first side to win the chosen number of rounds wins. With 3 rounds, that is the first to win 3.",
+        "How do I show LuckPerms ranks in party chat?": "Install PlaceholderAPI, run /papi ecloud download LuckPerms, and add %luckperms_prefix% to the party chat message in config.yml. See the Placeholders and LuckPerms page."
+    },
+    "Introduction": "/pvp-plus/",
+    "Getting started": "/pvp-plus/getting-started",
+    "Guide": {
+        "Overview": "/pvp-plus/guide",
+        "Arenas": "/pvp-plus/guide/arenas",
+        "Kits": "/pvp-plus/guide/kits",
+        "Duels, queue and spectating": "/pvp-plus/guide/fights",
+        "Parties": "/pvp-plus/guide/parties",
+        "Custom kits": "/pvp-plus/guide/custom-kits",
+        "Statistics": "/pvp-plus/guide/statistics",
+        "Holograms": "/pvp-plus/guide/holograms",
+        "Placeholders and LuckPerms": "/pvp-plus/guide/placeholders",
+        "CTML screens": "/pvp-plus/guide/ctml-screens",
+        "Messages": "/pvp-plus/guide/messages"
+    },
+    "Reference": {
+        "Overview": "/pvp-plus/reference",
+        "Commands": "/pvp-plus/reference/commands",
+        "Permissions": "/pvp-plus/reference/permissions",
+        "Settings": "/pvp-plus/reference/settings",
+        "Placeholders": "/pvp-plus/reference/placeholders",
+        "CTML": "/pvp-plus/reference/ctml"
+    }
+}
