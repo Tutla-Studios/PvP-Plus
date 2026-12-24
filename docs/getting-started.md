@@ -42,7 +42,7 @@ Put the items, armor and offhand item of the kit in your inventory, then:
 Players are sent here after a fight:
 
 ```text
-/pvpsettings hub_location here
+/pvpsettings hub location here
 ```
 
 ## Fight
@@ -52,5 +52,5 @@ Run `/duel <player>`, pick the kit and send the request. The other player accept
 ## Next steps
 
 - Turn on [statistics](guide/statistics.md) with `/pvpsettings stats true`.
-- Let players make [their own kits](guide/custom-kits.md) with `/pvpsettings custom_kits true`.
+- Let players make [their own kits](guide/custom-kits.md) with `/pvpsettings custom kits true`.
 - See [all settings](reference/settings.md) and [all commands](reference/commands.md).

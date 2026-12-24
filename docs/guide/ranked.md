@@ -12,7 +12,7 @@ Ranked is off by default:
 /pvpsettings ranked true
 ```
 
-Players join with `/ranked`, the Ranked tab in `/queue` or a [hologram](holograms.md). `/pvpsettings ranked_tab false` hides the tab. Ranked uses the same server kits as the normal queue, and works while [statistics](statistics.md) are off.
+Players join with `/ranked`, the Ranked tab in `/queue` or a [hologram](holograms.md). `/pvpsettings ranked tab false` hides the tab. Ranked uses the same server kits as the normal queue, and works while [statistics](statistics.md) are off.
 
 ## Elo
 
@@ -45,4 +45,4 @@ leagues:
     levels: 3
 ```
 
-List them from the worst to the best. `levels` can be 1 to 10. Nobody loses Elo when you change the list. `/pvpsettings ranked_leagues false` turns leagues off and keeps Elo.
+List them from the worst to the best. `levels` can be 1 to 10. Nobody loses Elo when you change the list. `/pvpsettings ranked leagues false` turns leagues off and keeps Elo.

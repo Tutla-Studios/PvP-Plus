@@ -50,7 +50,7 @@ Players get their own items, XP, effects and game mode back afterwards, even if 
 | [Statistics and leaderboards](guide/statistics.md) | `/pvpsettings stats true` |
 | [Ranked queue](guide/ranked.md) | `/pvpsettings ranked true` |
 | [Tier tests](guide/tiers.md) | `/pvpsettings tiers true` |
-| [Custom kits](guide/custom-kits.md) | `/pvpsettings custom_kits true` |
+| [Custom kits](guide/custom-kits.md) | `/pvpsettings custom kits true` |
 | [Floating menus](guide/ctml-screens.md) and [holograms](guide/holograms.md) | Install CraftyTML and Tums |
 | [Placeholders and LuckPerms ranks](guide/placeholders.md) | Install PlaceholderAPI |
 

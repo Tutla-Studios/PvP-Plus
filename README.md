@@ -98,7 +98,7 @@ See [all commands](https://wiki.tutla.net/pvp-plus/reference/commands), includin
 - **[Statistics](https://wiki.tutla.net/pvp-plus/guide/statistics):** turn them on with `/pvpsettings stats true`. Wins, streaks, kills, damage and more, per kit and for all time, 30 days or 7 days. They are sent nowhere.
 - **[Ranked](https://wiki.tutla.net/pvp-plus/guide/ranked):** turn it on with `/pvpsettings ranked true`. Every kit has its own Elo, and you can add, remove and rename the leagues.
 - **[Tier tests](https://wiki.tutla.net/pvp-plus/guide/tiers):** turn them on with `/pvpsettings tiers true`. The tester or the score decides the tier.
-- **[Custom kits](https://wiki.tutla.net/pvp-plus/guide/custom-kits):** turn them on with `/pvpsettings custom_kits true`. Players use an editor with enchantments, potions, fireworks and armor trims.
+- **[Custom kits](https://wiki.tutla.net/pvp-plus/guide/custom-kits):** turn them on with `/pvpsettings custom kits true`. Players use an editor with enchantments, potions, fireworks and armor trims.
 - **[Placeholders and LuckPerms](https://wiki.tutla.net/pvp-plus/guide/placeholders):** with PlaceholderAPI, use `%pvpplus_stat_wins%` in other plugins, or `%luckperms_prefix%` in PvP+ messages.
 - **[Messages](https://wiki.tutla.net/pvp-plus/guide/messages):** every message can be changed or turned off in `config.yml`.
 

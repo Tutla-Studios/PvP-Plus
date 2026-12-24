@@ -9,7 +9,7 @@ isdoc: true
 Custom kits are off by default:
 
 ```text
-/pvpsettings custom_kits true
+/pvpsettings custom kits true
 ```
 
 ## For players

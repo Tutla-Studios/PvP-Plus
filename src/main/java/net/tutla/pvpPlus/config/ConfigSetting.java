@@ -73,9 +73,17 @@ public enum ConfigSetting {
         this.choices = choices;
     }
 
-    public static ConfigSetting fromKey(String key) {
+    /** How the setting is typed in /pvpsettings: "ranked tab" for ranked_tab, "ctml file queue" for ctml_queue_file. */
+    public String words() {
+        String words = key.replace('_', ' ');
+        if (type != SettingType.CTML_FILE) return words;
+        return "ctml file " + words.substring("ctml ".length(), words.length() - " file".length());
+    }
+
+    /** Finds a setting by its words, or by its key in config.yml. */
+    public static ConfigSetting fromWords(String words) {
         for (ConfigSetting s : values()) {
-            if (s.key.equalsIgnoreCase(key)) return s;
+            if (s.words().equalsIgnoreCase(words) || s.key.equalsIgnoreCase(words.replace(' ', '_'))) return s;
         }
         return null;
     }

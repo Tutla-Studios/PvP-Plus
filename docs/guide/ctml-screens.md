@@ -11,7 +11,7 @@ With [CraftyTML](https://modrinth.com/mod/ctml) and [Tums](https://modrinth.com/
 To keep the inventory menus:
 
 ```text
-/pvpsettings ctml_screens false
+/pvpsettings ctml screens false
 ```
 
 ## Your own designs
@@ -21,8 +21,8 @@ To keep the inventory menus:
 3. Tell PvP+ to use it:
 
 ```text
-/pvpsettings ctml_queue_file my-queue.ctml
-/pvpsettings ctml_queue_file clear              Back to the built-in design
+/pvpsettings ctml file queue my-queue.ctml
+/pvpsettings ctml file queue clear              Back to the built-in design
 ```
 
 If a file is missing or broken, the console says why and the built-in design is used.

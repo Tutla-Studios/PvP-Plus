@@ -10,9 +10,21 @@ Settings can be changed in game and are saved in `config.yml`:
 
 ```text
 /pvpsettings                          List all settings
+/pvpsettings ranked                   List the settings that start with "ranked"
 /pvpsettings <setting> <value>        Change one
 /pvpsettings reload                   Read config.yml again after editing it by hand
 ```
+
+The tables below use the names in `config.yml`. In the command, type a space for every `_`. For your own CTML designs, `ctml file` comes first:
+
+```text
+/pvpsettings ranked tab false                    ranked_tab
+/pvpsettings custom kits max 10                  custom_kits_max
+/pvpsettings ctml file queue my-queue.ctml       ctml_queue_file
+/pvpsettings ctml file kit select clear          ctml_kit_select_file
+```
+
+Names with `_` work too.
 
 | Setting | Default | |
 | --- | --- | --- |

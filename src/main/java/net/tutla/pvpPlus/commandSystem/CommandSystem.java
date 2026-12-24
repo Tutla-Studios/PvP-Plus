@@ -186,7 +186,10 @@ public class CommandSystem {
                         .toList();
             }
             case "<ctml>" -> {
-                return Stream.concat(CtmlFiles.list().stream(), Stream.of("clear"))
+                // The values are words of longer settings, such as "kit" after "ctml file stats"
+                List<String> words = autocomplete.values == null ? List.of() : autocomplete.values;
+                return Stream.of(words.stream(), CtmlFiles.list().stream(), Stream.of("clear"))
+                        .flatMap(names -> names)
                         .filter(name -> name.toLowerCase().startsWith(arg.toLowerCase()))
                         .toList();
             }

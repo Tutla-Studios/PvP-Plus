@@ -47,4 +47,4 @@ Spectators see the sidebar too, and can't fly out of the arena.
 
 ## Your own items
 
-Players get their own items, armor, XP, effects and game mode back after a fight. They are saved in `plugins/pvp-plus/snapshots/` when the fight starts. If the server stops or crashes in the middle of one, players get them when they next join. Kit-only servers can turn this off with `/pvpsettings restore_inventory false`.
+Players get their own items, armor, XP, effects and game mode back after a fight. They are saved in `plugins/pvp-plus/snapshots/` when the fight starts. If the server stops or crashes in the middle of one, players get them when they next join. Kit-only servers can turn this off with `/pvpsettings restore inventory false`.

@@ -54,5 +54,6 @@ isdoc: true
 | `/tier tester add <player> [kit]`, `remove <player> [kit]`, `list` | Manage [tier testers](../guide/tiers.md) |
 | `/tier set <player> <kit> <tier>`, `clear <player> <kit>` | Set or remove a tier |
 | `/pvpsettings` | List all [settings](settings.md) |
-| `/pvpsettings <setting> <value>` | Change a setting |
+| `/pvpsettings <setting> <value>` | Change a setting, such as `/pvpsettings ranked tab false` |
+| `/pvpsettings ctml file <screen> <file\|clear>` | Use [your own design](../guide/ctml-screens.md) for a screen or hologram |
 | `/pvpsettings reload` | Read `config.yml` again |
