@@ -46,6 +46,15 @@ public class FightListener implements Listener {
         this.fightManager = fightManager;
     }
 
+    // Nobody can be hurt during the countdown or after a round is won. A death there would be a
+    // normal one, with a respawn screen, because rounds only handle deaths while they are active.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onDamageOutsideRound(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        Fight fight = fightManager.getFight(player);
+        if (fight != null && fight.getState() != FightState.ACTIVE) event.setCancelled(true);
+    }
+
     // Cancel lethal damage and hand to FightManager instead of death screen
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
