@@ -7,7 +7,7 @@
         "source": "reference/"
     },
     "faq": {
-        "Which server does PvP+ need?": "Paper 26.4.1 with Java 25 or newer. Players install nothing.",
+        "Which server does PvP+ need?": "Paper 1.21.11 with Java 21 or newer. Players install nothing.",
         "Do I need CraftyTML, Tums or PlaceholderAPI?": "No, they are optional. CraftyTML and Tums add floating screens and holograms, and PlaceholderAPI adds placeholders. Without them, menus are normal inventories.",
         "Do players lose their own items in a fight?": "No. Their items, XP, effects and game mode are saved before the fight and given back afterwards, even if the server stops in between. Kit-only servers can turn this off with restore_inventory.",
         "Why does it say no arenas are available?": "Each arena holds one fight at a time, so all of them are in use, or none is set up yet. Check with /arena list.",
