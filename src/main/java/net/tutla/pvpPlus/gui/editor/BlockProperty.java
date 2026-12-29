@@ -19,11 +19,10 @@ enum BlockProperty {
     static BlockProperty of(Material material) {
         if (!material.isBlock()) return null;
         switch (material) {
-            case BRITTLE_ICE: return BRITTLE;
             case SLIME_BLOCK: return BOUNCY;
             case COBWEB, HONEY_BLOCK: return SLOWING;
             case LADDER, SCAFFOLDING, VINE, TWISTING_VINES, WEEPING_VINES: return CLIMBABLE;
-            case CACTUS, MAGMA_BLOCK, CAMPFIRE, SOUL_CAMPFIRE, WITHER_ROSE, POINTED_DRIPSTONE, SULFUR_SPIKE, ICICLE: return HURTS;
+            case CACTUS, MAGMA_BLOCK, CAMPFIRE, SOUL_CAMPFIRE, WITHER_ROSE, POINTED_DRIPSTONE: return HURTS;
             case SOUL_SAND: return LIFTS;
             case HAY_BLOCK: return SOFT_LANDING;
             default: break;

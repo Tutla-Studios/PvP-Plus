@@ -58,9 +58,9 @@ Players get their own items, XP, effects and game mode back afterwards, even if 
 
 | | |
 | --- | --- |
-| Server | Paper 26.4.1 |
+| Server | Paper 26.1.2 |
 | Java | 25 or newer |
-| [CraftyTML](https://wiki.tutla.net/ctml) and [Tums](https://wiki.tutla.net/tums) | Optional, 1.1.0 or newer: for CTML screens and holograms |
+| [CraftyTML](https://wiki.tutla.net/ctml) and [Tums](https://wiki.tutla.net/tums) | Optional, the builds for Minecraft 26.1.2: for CTML screens and holograms |
 | PlaceholderAPI | Optional: for placeholders |
 
 ## Planned
