@@ -1,6 +1,6 @@
 # ⚔ PvP+
 
-> **A PvP plugin for Paper 26.4.1**: duels, parties, arenas, kits, matchmaking, statistics and spectating. It works out of the box, and everything beyond the basics is optional.
+> **A PvP plugin for Paper 26.3**: duels, parties, arenas, kits, matchmaking, statistics and spectating. It works out of the box, and everything beyond the basics is optional.
 
 📖 **[Documentation](https://wiki.tutla.net/pvp-plus)** · ⬇ **[Modrinth](https://modrinth.com/plugin/pvp-plus-plugin)** · 💬 **[Discord](https://discord.tutla.net)** · ▶ **[Video](https://www.youtube.com/watch?v=R4OQ6nVXjHk)**
 
@@ -108,9 +108,9 @@ See [all commands](https://wiki.tutla.net/pvp-plus/reference/commands), includin
 
 | Requirement | Version |
 | --- | --- |
-| Server | Paper 26.4.1 |
+| Server | Paper 26.3 |
 | Java | 25 or newer |
-| [CraftyTML](https://modrinth.com/mod/ctml) and [Tums](https://modrinth.com/mod/tums) | Optional, 1.1.0 or newer: for floating menus and holograms |
+| [CraftyTML](https://modrinth.com/mod/ctml) and [Tums](https://modrinth.com/mod/tums) | Optional, the builds for Minecraft 26.3: for floating menus and holograms |
 | PlaceholderAPI | Optional: for placeholders |
 
 Admins change settings in-game with `/pvpsettings`. See [all settings](https://wiki.tutla.net/pvp-plus/reference/settings) and [permissions](https://wiki.tutla.net/pvp-plus/reference/permissions).
