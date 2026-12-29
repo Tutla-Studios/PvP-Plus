@@ -9,7 +9,7 @@ isdoc: true
 ## Install
 
 1. Download PvP+ from [Modrinth](https://modrinth.com/plugin/pvp-plus-plugin).
-2. Put the `.jar` in your server's `plugins` folder. The server needs Paper 26.4.1 and Java 25 or newer.
+2. Put the `.jar` in your server's `plugins` folder. The server needs Paper 26.2 and Java 25 or newer.
 3. Restart the server.
 
 For [CTML screens](guide/ctml-screens.md) and [holograms](guide/holograms.md), also add [CraftyTML](https://modrinth.com/mod/ctml) and [Tums](https://modrinth.com/mod/tums). For [placeholders](guide/placeholders.md), add PlaceholderAPI. All three are optional.
